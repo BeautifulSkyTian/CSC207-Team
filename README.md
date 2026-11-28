@@ -30,7 +30,11 @@ An app that allows a user to search for exercises and create workouts.
 ### As an injured gymgoer, I want to cross reference my form against a reputable database so that I can safely perform exercises without worsening my injury.
 ### As an athlete, I want to track my working weights over time so I can make sure I’m on the path to reaching sport-specific goals.
 ### As a fitness trainer, I want to easily share a customized workout plan with a client so that I can send updated weekly routines in bulk without spending time manually texting/emailing them.
-### As a general user, I want to quickly compile a workout routine I saw online so that I can follow it in my gym session.
+
+### Workout templates (Tianqi)
+
+- As a gymgoer, I want to put my exercises and sets into a named workout template so I can reuse my routine at future gym sessions.
+- As a gymgoer with a saved routine, I want to adjust its exercises and target measurements before my next workout so I can keep my plan up to date.
 
 ## Use Cases
 ### Query database for exercises
@@ -38,19 +42,32 @@ An app that allows a user to search for exercises and create workouts.
 ### Use exercise template during a workout
 ### Log exercises completed during a workout
 
+### Create, edit, and save a workout template (Tianqi)
+
+The user prepares a routine from the home screen before starting a workout.
+
+1. Choose **Add Template** to start a new draft, or choose **Edit** beside a saved template to open a draft with its current exercises and sets.
+2. Name the template and add exercises from the exercise picker or enter custom exercise names.
+3. Choose **Weight and reps** or **Time and distance** for each exercise. Use **Add Set** to enter the target values. Remove exercises or sets as needed.
+4. Choose **Save Template**. The app validates the draft, saves it locally, and returns to the refreshed template list. An edited template keeps its ID, including when it is renamed.
+
+If the draft has a missing name, no exercises, invalid measurement input, or a name used by a different template, the editor shows an error and keeps the draft open. **Cancel** returns home without saving the draft.
+
+![New Template editor showing two weight-and-rep sets for Dumbbell Squat and one time-and-distance set for Treadmill Run](docs/images/template-editor.png)
+
 ## MVP
 
 | Team Member | MVP Use Case|
 |---------------------|---------------------|
 | Terry | Database |
 | Denise | Use exercise template during workout & save to log |
-| Tianqi | Create and save template outside workout |
+| Tianqi | Create, edit, and save workout templates from the home screen |
 | William | Import/export template as JSON |
 
 ---
 ## Entities
 ### Exercise
-An immutable exercise from ExerciseDB: id, name, target muscles, equipment, body parts, video URL and instructions.
+An immutable exercise from the ExerciseDB catalog or a custom exercise entered in the editor. Catalog exercises can include target muscles, equipment, body parts, a video URL, and instructions. Custom exercises have an ID and name.
 
 ### ExerciseSetGroup
 One exercise occurrence within a template, with a `MeasurementType` of `WEIGHT_REPS` or `TIME_DISTANCE`. Each set has either a weight and rep count, or an integer time and double distance. Sets can be added, removed or edited through the matching methods. The active measurement lists remain aligned; unused lists are empty. The copy constructor copies both the type and set values so changes to a copied group do not affect the original.
@@ -81,7 +98,9 @@ Template creation shares `entities.Template`, `entities.ExerciseSetGroup`, and `
 
 The editor keeps unfinished input in immutable `WorkoutTemplateDraft`, `DraftExerciseGroup`, and `DraftSet` snapshots under `use_case.edit_template_draft`. Each draft group records its measurement type, and draft sets hold weight, reps, time, and distance as text. Each exercise occurrence has a temporary row UUID so repeated exercises can be edited independently. `EditTemplateDraftInteractor` creates a new snapshot after each edit and preserves the template ID when editing an existing plan.
 
-`SaveTemplateInteractor` validates the name and the selected measurement pair for each set, converts the draft into a shared `Template`, and calls `TemplateDataAccessInterface.save`. It rejects name collisions between different templates and reports success after the JSON write completes.
+`EditTemplateDraftController` passes each editor action to `EditTemplateDraftInteractor`. Its presenter publishes the replacement draft through `TemplateEditorViewModel`, which the editor listens to for updates.
+
+`SaveTemplateInteractor` checks the name and exercise list, parses the selected measurement pair for each set, and converts the draft into a shared `Template`. It checks for name collisions before writing through `TemplateDataAccessInterface`. The editor and JSON import/export share the `Template` model and local JSON DAO.
 
 Template JSON preserves `templateId`, `measurementType`, and all four measurement lists. Older files without IDs or measurement types load as weight/rep templates with stable fallback IDs derived from their unique names; saving writes the new fields. Loading alone does not rewrite the file. Saving a renamed template removes its previous name entry using its ID.
 ---
@@ -170,7 +189,7 @@ Exercise +-- ExerciseBuilder
 ExerciseBuilder ..> Exercise
 
 
-Template --* ExerciseSetGroup
+Template "1" *-- "0..*" ExerciseSetGroup
 ExerciseSetGroup --> Exercise
 ExerciseSetGroup --> MeasurementType
 OngoingWorkout --* ExerciseSetGroup
@@ -204,6 +223,9 @@ FilterCriteria : String equipment
 
 
 interface TemplateDataAccessInterface
+class JsonTemplateDataAccessObject
+JsonTemplateDataAccessObject ..|> TemplateDataAccessInterface
+TemplateDataAccessInterface ..> Template : saves and loads
 interface ExerciseAccess
 interface LogEntryDataAccessInterface
 
@@ -211,10 +233,100 @@ interface LogEntryDataAccessInterface
 @enduml
 ```
 
-###. Sequence Diagrams
+#### Template editor draft model
+
+The diagram shows the editor state and the draft classes used while a template is being prepared. `Template`, `ExerciseSetGroup`, `Exercise`, and `MeasurementType` are the shared types shown above.
+
+```mermaid
+classDiagram
+    direction TB
+    class TemplateEditorViewModel {
+        +startNewDraft()
+        +startEditing(Template template)
+        +updateState(TemplateEditorState state)
+    }
+    class TemplateEditorState {
+        -WorkoutTemplateDraft draft
+        -String message
+        -String error
+    }
+    class WorkoutTemplateDraft {
+        -String templateId
+        -String templateName
+        -List~DraftExerciseGroup~ groups
+        +fromTemplate(Template template) WorkoutTemplateDraft$
+    }
+    class DraftExerciseGroup {
+        -UUID rowId
+        -Exercise exercise
+        -MeasurementType measurementType
+        -List~DraftSet~ sets
+    }
+    class DraftSet {
+        -String weightText
+        -String repsText
+        -String timeText
+        -String distanceText
+    }
+    TemplateEditorViewModel --> TemplateEditorState : publishes
+    TemplateEditorState --> WorkoutTemplateDraft : holds
+    WorkoutTemplateDraft --> "0..*" DraftExerciseGroup : contains
+    DraftExerciseGroup --> "0..*" DraftSet : contains
+    WorkoutTemplateDraft ..> Template : initializes from
+    DraftExerciseGroup ..> ExerciseSetGroup : initializes from
+    DraftExerciseGroup --> Exercise : references
+    DraftExerciseGroup --> MeasurementType : uses
+```
+
+### Sequence Diagrams
+
+#### Save a new or existing workout template
+
+The sequence diagram follows one Save request in call order. The controller and interactor use the input, output, and data-access interfaces. `AppBuilder` wires their concrete implementations.
+
+```mermaid
+sequenceDiagram
+    participant C as SaveTemplateController
+    participant I as SaveTemplateInteractor
+    participant D as JsonTemplateDataAccessObject
+    participant P as SaveTemplatePresenter
+    participant V as TemplateEditorViewModel
+
+    Note over C: CreateTemplateView calls execute when the user clicks Save Template
+    C->>V: Read the current editor draft
+    V-->>C: WorkoutTemplateDraft
+    C->>I: execute(SaveTemplateInputData)
+    I->>I: Validate draft and build Template
+    alt Draft is invalid
+        I->>P: presentFailure(message)
+        P->>V: Publish the current draft and error
+    else Draft is valid
+        I->>D: get(templateName)
+        D-->>I: Existing template or null
+        alt Name belongs to another template
+            I->>P: presentFailure(message)
+            P->>V: Publish the current draft and error
+        else Name is available or belongs to this template
+            I->>D: save(template)
+            alt Write succeeds
+                D-->>I: Save completes
+                I->>P: presentSuccess(SaveTemplateOutputData)
+                P->>V: Publish the saved ID, name, and success message
+                Note over V: The app refreshes the home list and returns to it
+            else Write fails
+                D-->>I: UncheckedIOException
+                I->>P: presentFailure(message)
+                P->>V: Publish the current draft and error
+            end
+        end
+    end
+```
 ---
 ## How to Run
-[Instructions for running the program.]
+
+1. Open the repository in IntelliJ IDEA and load `pom.xml` as a Maven project. The app has been built and tested with JDK 17.
+2. Run `app.Main` from `src/main/java/app/Main.java`. Use the repository root as the working directory so the app can find `userdata/templates.json`.
+3. On the home screen, choose **Add Template** to create a routine or choose **Edit** beside a saved routine.
 ---
 ## Notes
 See [specification.md](specification.md) for the package layout.
