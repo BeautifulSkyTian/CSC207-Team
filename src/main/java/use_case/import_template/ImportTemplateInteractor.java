@@ -2,9 +2,11 @@ package use_case.import_template;
 
 import entities.Template;
 import use_case.TemplateDataAccessInterface;
+import use_case.template_validation.TemplateSpecifications;
 
 import java.io.UncheckedIOException;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /** Interactor for the import template use case. */
@@ -30,8 +32,10 @@ public class ImportTemplateInteractor implements ImportTemplateInputBoundary {
             return;
         }
 
-        if (imported.getName().isBlank()) {
-            presenter.presentFailure("The imported template must have a name.");
+        Optional<String> violation = TemplateSpecifications.READY_TO_SAVE
+                .firstViolation(imported.getName(), imported.getGroupCount());
+        if (violation.isPresent()) {
+            presenter.presentFailure(violation.get());
             return;
         }
         for (Template saved : templates.getAll()) {
