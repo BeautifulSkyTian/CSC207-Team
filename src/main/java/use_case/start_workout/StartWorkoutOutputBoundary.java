@@ -1,5 +1,8 @@
 package use_case.start_workout;
 
-/** Output boundary for the start workout use case. */
+/** Receives the initial checklist or the reason a workout could not start. */
 public interface StartWorkoutOutputBoundary {
+    void prepareSuccessView(StartWorkoutOutputData outputData);
+
+    void prepareFailView(String message);
 }
