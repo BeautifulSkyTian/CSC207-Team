@@ -2,7 +2,6 @@ package app;
 
 import data_access.JsonTemplateDataAccessObject;
 import data_access.SearchExercise.ExternalExerciseApiGateway;
-import data_access.SearchExercise.SearchExerciseDataAccessObject;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.create_template.TemplateEditorState;
 import interface_adapter.create_template.TemplateEditorViewModel;
@@ -104,7 +103,7 @@ public class AppBuilder {
                 new SaveTemplateInteractor(templates, savePresenter), templateEditorViewModel);
         CreateTemplateView editor = new CreateTemplateView(
                 templateEditorViewModel, editController, saveController,
-                () -> new SearchExerciseDataAccessObject(new ExternalExerciseApiGateway()).fetchAllExercises(),
+                () -> new ExternalExerciseApiGateway().searchExercises(null, null, null, null),
                 () -> showView(homeView.getViewName()));
         cardPanel.add(editor, editor.getViewName());
 

@@ -71,7 +71,7 @@ An immutable record of a finished workout: the template name, the date and time 
 An immutable record of the sets actually performed for one exercise: the exercise name and matching lists of weights and reps.
 
 ### FilterCriteria
-Optional search filters for exercises: name (matches any part of the name), body part, target muscle and equipment. `matches(Exercise)` ignores case and skips empty criteria.
+Carries the optional exercise search filters for name, body part, target muscle and equipment. Empty criteria are skipped when querying ExerciseDB.
 
 ### Editor
 (TBD)
@@ -176,7 +176,6 @@ ExerciseSetGroup --> MeasurementType
 OngoingWorkout --* ExerciseSetGroup
 OngoingWorkout ..> LogEntry : creates
 LogEntry --* LogExerciseSet
-FilterCriteria ..> Exercise : matches
 
 class Editor
 
