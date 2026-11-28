@@ -1,12 +1,12 @@
 package view;
 
 import entities.Exercise;
-import entities.FilterCriteria;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Supplier;
@@ -88,10 +88,10 @@ final class ExercisePicker {
     }
 
     private void filterCatalog() {
-        FilterCriteria criteria = new FilterCriteria(name.getText().strip(), null, null, null);
+        String query = name.getText().strip().toLowerCase(Locale.ROOT);
         matches.clear();
         for (Exercise exercise : catalog) {
-            if (criteria.matches(exercise)) {
+            if (exercise.getName().toLowerCase(Locale.ROOT).contains(query)) {
                 matches.addElement(exercise);
             }
         }
