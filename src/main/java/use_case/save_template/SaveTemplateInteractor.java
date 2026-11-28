@@ -7,9 +7,11 @@ import use_case.TemplateDataAccessInterface;
 import use_case.edit_template_draft.DraftExerciseGroup;
 import use_case.edit_template_draft.DraftSet;
 import use_case.edit_template_draft.WorkoutTemplateDraft;
+import use_case.template_validation.TemplateSpecifications;
 
 import java.io.UncheckedIOException;
 import java.util.Objects;
+import java.util.Optional;
 
 /** Validates a draft, builds a shared Template, and reports the outcome of saving it. */
 public final class SaveTemplateInteractor implements SaveTemplateInputBoundary {
@@ -24,9 +26,17 @@ public final class SaveTemplateInteractor implements SaveTemplateInputBoundary {
 
     @Override
     public void execute(SaveTemplateInputData input) {
+        WorkoutTemplateDraft draft = input.getDraft();
+        Optional<String> violation = TemplateSpecifications.READY_TO_SAVE
+                .firstViolation(draft.getTemplateName(), draft.getGroups().size());
+        if (violation.isPresent()) {
+            presenter.presentFailure(violation.get());
+            return;
+        }
+
         Template template;
         try {
-            template = buildTemplate(input.getDraft());
+            template = buildTemplate(draft);
         } catch (IllegalArgumentException e) {
             presenter.presentFailure(e.getMessage());
             return;
@@ -50,13 +60,6 @@ public final class SaveTemplateInteractor implements SaveTemplateInputBoundary {
 
     private static Template buildTemplate(WorkoutTemplateDraft draft) {
         String name = draft.getTemplateName().strip();
-        if (name.isEmpty()) {
-            throw new IllegalArgumentException("Enter a template name.");
-        }
-        if (draft.getGroups().isEmpty()) {
-            throw new IllegalArgumentException("Add at least one exercise before saving.");
-        }
-
         String templateId = draft.getTemplateId();
         Template template = templateId == null ? new Template(name) : new Template(templateId, name);
         int rowNumber = 1;
