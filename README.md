@@ -1,17 +1,3 @@
-# Team Project
-
-Please keep this up-to-date with information about your project throughout the term.
-
-The readme should include information such as:
-- a summary of what your application is all about
-- a list of the user stories, along with who is responsible for each one
-- information about the API(s) that your project uses 
-- screenshots or animations demonstrating current functionality
-
-By keeping this README up-to-date,
-your team will find it easier to prepare for the final presentation
-at the end of the term.
-
 # frutiger aero yams OW Workouts
 
 ## Team Information
@@ -23,42 +9,48 @@ at the end of the term.
 
 ## Project Description
 ### Domain: Fitness and Health Technology
-An app that allows a user to search for exercises and create workouts.
+A Java Swing desktop app for finding exercises and building workouts. Users search the ExerciseDB catalogue by name, body part, target muscle or equipment, or enter their own custom exercises. They then save workout templates. Each exercise in a template is measured either as weight × reps or as time × distance. Templates can be imported and exported as JSON so they can be shared, and a workout session can be started from a template and logged.
 
 ## User Stories
-### As a new gymgoer, I want to discover new exercises by muscle group or equipment so that I can more easily target the muscle I want to train.
-### As an injured gymgoer, I want to cross reference my form against a reputable database so that I can safely perform exercises without worsening my injury.
-### As an athlete, I want to track my working weights over time so I can make sure I’m on the path to reaching sport-specific goals.
-### As a fitness trainer, I want to easily share a customized workout plan with a client so that I can send updated weekly routines in bulk without spending time manually texting/emailing them.
+- **As a new gymgoer**, I want to discover new exercises by muscle group or equipment so that I can more easily target the muscle I want to train.
+- **As an injured gymgoer**, I want to cross reference my form against a reputable database so that I can safely perform exercises without worsening my injury.
+- **As an athlete**, I want to track my working weights over time so I can make sure I'm on the path to reaching sport-specific goals.
+- **As a fitness trainer**, I want to easily share a customized workout plan with a client so that I can send updated weekly routines in bulk without spending time manually texting/emailing them.
 
 ### Workout templates (Tianqi)
-
 - As a gymgoer, I want to put my exercises and sets into a named workout template so I can reuse my routine at future gym sessions.
 - As a gymgoer with a saved routine, I want to adjust its exercises and target measurements before my next workout so I can keep my plan up to date.
 
 ## Use Cases
-### Query database for exercises
-### Import / export exercise template
-### Use exercise template during a workout
-### Log exercises completed during a workout
+
+| Use case | Owner | Package(s) | Status |
+|---|---|---|---|
+| Search exercises (query ExerciseDB) | Terry | `use_case.search_exercise`, `interface_adapter.search_exercise` | Implemented |
+| Create / edit a template draft | Tianqi | `use_case.edit_template_draft`, `interface_adapter.edit_template_draft` | Implemented |
+| Save a template | Tianqi | `use_case.save_template`, `interface_adapter.save_template` | Implemented |
+| Load saved templates | Tianqi | `use_case.load_templates`, `interface_adapter.load_templates` | Implemented |
+| Import / export a template as JSON | William | `use_case.import_template`, `use_case.export_template` | Implemented |
+| Use a template during a workout & save to log | Denise | `use_case.start_workout`, `use_case.view_history` | In progress: entities done; controllers still `TODO` |
 
 ### Create, edit, and save a workout template (Tianqi)
-
 The user prepares a routine from the home screen before starting a workout.
 
 1. Choose **Add Template** to start a new draft, or choose **Edit** beside a saved template to open a draft with its current exercises and sets.
-2. Name the template and add exercises from the exercise picker or enter custom exercise names.
+2. Name the template, then add exercises from the exercise picker or type a custom exercise name.
 3. Choose **Weight and reps** or **Time and distance** for each exercise. Use **Add Set** to enter the target values. Remove exercises or sets as needed.
-4. Choose **Save Template**. The app validates the draft, saves it locally, and returns to the refreshed template list. An edited template keeps its ID, including when it is renamed.
+4. Choose **Save Template**. The app validates the draft, saves it locally and returns to the refreshed template list. An edited template keeps its ID, even if it is renamed.
 
-If the draft has a missing name, no exercises, invalid measurement input, or a name used by a different template, the editor shows an error and keeps the draft open. **Cancel** returns home without saving the draft.
+If the draft has no name, no exercises, invalid measurement input, or a name used by a different template, the editor shows an error and keeps the draft open. **Cancel** returns home without saving the draft.
 
 ![New Template editor showing two weight-and-rep sets for Dumbbell Squat and one time-and-distance set for Treadmill Run](docs/images/template-editor.png)
 
+### Import / export a template (William)
+On the home screen, **Export** writes the selected template to a `.json` file the user chooses, and **Import** reads one back in. An imported template must pass the same name and exercise checks as a saved one (see [Template validation](#template-validation-specification-pattern)), Import also refuses a template whose ID or name is already saved.
+
 ## MVP
 
-| Team Member | MVP Use Case|
-|---------------------|---------------------|
+| Team Member | MVP Use Case |
+|---|---|
 | Terry | Database |
 | Denise | Use exercise template during workout & save to log |
 | Tianqi | Create, edit, and save workout templates from the home screen |
@@ -67,57 +59,75 @@ If the draft has a missing name, no exercises, invalid measurement input, or a n
 ---
 ## Entities
 ### Exercise
-An immutable exercise from the ExerciseDB catalog or a custom exercise entered in the editor. Catalog exercises can include target muscles, equipment, body parts, a video URL, and instructions. Custom exercises have an ID and name.
-
-### ExerciseSetGroup
-One exercise occurrence within a template, with a `MeasurementType` of `WEIGHT_REPS` or `TIME_DISTANCE`. Each set has either a weight and rep count, or an integer time and double distance. Sets can be added, removed or edited through the matching methods. The active measurement lists remain aligned; unused lists are empty. The copy constructor copies both the type and set values so changes to a copied group do not affect the original.
-
-### Template
-A reusable workout plan with a stable string `templateId`, an editable name, and an ordered list of `ExerciseSetGroup`s. New templates receive UUID strings; loading an existing template preserves its ID. Renaming a template does not change its identity.
+An immutable exercise, created with `Exercise.ExerciseBuilder`. It is either an exercise from the ExerciseDB catalogue or a custom exercise entered in the editor. Catalogue exercises can include target muscles, equipment, body parts, a video/GIF URL and instructions. Custom exercises have only a name and an ID of the form `custom-<UUID>`.
 
 ### MeasurementType
-The shared enumeration `WEIGHT_REPS` or `TIME_DISTANCE`, chosen per exercise group. Operations for the wrong measurement type are rejected. Measurement units and numeric ranges still need team agreement.
+Either `WEIGHT_REPS` or `TIME_DISTANCE`, chosen per exercise group. Calling a set operation that belongs to the other type throws an exception.
 
-### OngoingWorkout (Planned for removal)
-A workout in progress, started from a `Template` at a recorded start time. It works on copies of the template's groups and tracks whether each set is completed. Sets can be added, removed or updated mid-workout. `toLogEntry()` turns the workout into a `LogEntry` that keeps only the completed sets.
+### ExerciseSetGroup
+One exercise occurrence within a template, with a `MeasurementType`. Each set has either a weight (double) and rep count (int), or a time (int) and distance (double). Sets can be added, removed or edited with the matching methods. The two lists of the active type always have the same length, and the other two lists stay empty. The copy constructor copies the type and all set values, so changing a copy does not affect the original.
+
+### Template
+A reusable workout plan with a stable string `templateId`, an editable name and an ordered list of `ExerciseSetGroup`s. New templates get a UUID, and loading an existing template keeps its ID. Renaming a template does not change its ID.
+
+### OngoingWorkout
+A workout session started from a `Template`. It records a session ID, the template's ID and name, and a start time. It keeps its own copy of each template group as a `SessionExerciseGroup`, so the saved template is never changed. Sets can be marked complete or incomplete until `markFinished()` is called. After that the session is read-only. `getCompletedExercises()` returns `LogExerciseSet`s for the completed sets only, and groups with no completed sets are left out.
+
+### SessionExerciseGroup
+One exercise group inside an `OngoingWorkout`. It holds the prescribed sets plus a completion flag for each set (all incomplete at first), and turns the completed sets into a `LogExerciseSet` for either measurement type.
 
 ### LogEntry
 An immutable record of a finished workout: the template name, the date and time (`LocalDateTime`), and a list of `LogExerciseSet`s.
 
 ### LogExerciseSet
-An immutable record of the sets actually performed for one exercise: the exercise name and matching lists of weights and reps.
+An immutable record of the sets performed for one exercise: the exercise ID and name, the `MeasurementType`, and the weights/reps or times/distances. The constructor rejects lists of mismatched length and values for the wrong type. The older three-argument constructor still creates weight/rep records.
 
 ### FilterCriteria
-Carries the optional exercise search filters for name, body part, target muscle and equipment. Empty criteria are skipped when querying ExerciseDB.
+The optional exercise search filters: name, body part, target muscle and equipment. Null or empty filters are not sent to ExerciseDB.
 
 ### Editor
-(TBD)
+Empty placeholder class; not used yet.
 
 ### Template editor draft data (use-case layer)
-Template creation shares `entities.Template`, `entities.ExerciseSetGroup`, and `entities.Exercise` with import/export. The current data-access interface continues to look templates up by name while preserving their stable IDs.
+Template creation uses the same `entities.Template`, `entities.ExerciseSetGroup` and `entities.Exercise` as import/export. The data-access interface still looks templates up by name, and their IDs are preserved.
 
-The editor keeps unfinished input in immutable `WorkoutTemplateDraft`, `DraftExerciseGroup`, and `DraftSet` snapshots under `use_case.edit_template_draft`. Each draft group records its measurement type, and draft sets hold weight, reps, time, and distance as text. Each exercise occurrence has a temporary row UUID so repeated exercises can be edited independently. `EditTemplateDraftInteractor` creates a new snapshot after each edit and preserves the template ID when editing an existing plan.
+The editor keeps unfinished input in immutable `WorkoutTemplateDraft`, `DraftExerciseGroup` and `DraftSet` snapshots in `use_case.edit_template_draft`. Each draft group records its measurement type, and each draft set holds weight, reps, time and distance as text. Each exercise occurrence has a temporary row UUID, so the same exercise can appear twice and each copy is edited on its own. `EditTemplateDraftInteractor` creates a new snapshot after each edit and keeps the template ID when editing an existing plan.
 
-`EditTemplateDraftController` passes each editor action to `EditTemplateDraftInteractor`. Its presenter publishes the replacement draft through `TemplateEditorViewModel`, which the editor listens to for updates.
+`EditTemplateDraftController` passes each editor action to `EditTemplateDraftInteractor`. Its presenter publishes the new draft through `TemplateEditorViewModel`, and the editor view updates when it receives it.
 
-`SaveTemplateInteractor` checks the name and exercise list, parses the selected measurement pair for each set, and converts the draft into a shared `Template`. It checks for name collisions before writing through `TemplateDataAccessInterface`. The editor and JSON import/export share the `Template` model and local JSON DAO.
+`SaveTemplateInteractor` first checks the draft against `TemplateSpecifications.READY_TO_SAVE`. It then parses the values for each set's measurement type and converts the draft into a `Template`. Before writing through `TemplateDataAccessInterface`, it refuses a name already used by a different template. Success is reported only after the JSON file has been written.
 
-Template JSON preserves `templateId`, `measurementType`, and all four measurement lists. Older files without IDs or measurement types load as weight/rep templates with stable fallback IDs derived from their unique names; saving writes the new fields. Loading alone does not rewrite the file. Saving a renamed template removes its previous name entry using its ID.
+### Template validation (Specification pattern)
+`use_case.template_validation` holds the template rules shared by the save and import use cases.
+
+- `TemplateSpecification` is a functional interface. `firstViolation(name, exerciseCount)` returns the failure message, or an empty `Optional` if the rule passes. `and(...)` combines two rules and reports the first one that fails.
+- `TemplateSpecifications.READY_TO_SAVE` combines two rules: the template must have a non-blank name and at least one exercise.
+
+### Persistence
+Templates are stored in `userdata/templates.json` and workout logs in `userdata/logs.json`. Files are replaced atomically on write. Template JSON stores `templateId`, `measurementType` and all four measurement lists. Older files without IDs or measurement types load as weight/rep templates, with fallback IDs derived from their unique names. The new fields are written the next time the template is saved, and loading alone never rewrites the file. Saving a renamed template uses its ID to remove the entry under its old name. Older log records without a measurement type load as `WEIGHT_REPS`.
+
 ---
 ## API Usage
-**ExerciseDB**
-**Documentation:** Link
-**How it is used in the program:**
+**ExerciseDB V1** (open-source edition)
+
+**Base URL:** `https://oss.exercisedb.dev/api/v1` (no API key required)
+
+**How it is used in the program:** `data_access.SearchExercise.ExternalExerciseApiGateway` calls the API with Java's `HttpClient` and maps the JSON responses to `Exercise` entities with Jackson. It implements both `SearchExerciseDataAccessInterface` and `ExerciseFilterOptionsDataAccessInterface`.
+
+| Endpoint | Used for |
+|---|---|
+| `GET /exercises?limit=50&name=…&bodyParts=…&targetMuscles=…&equipments=…&after=…` | Filtered exercise search. The API applies the filters, and the gateway follows `nextCursor` pages until it has about 50 results. The template editor's exercise picker calls this with no filters |
+| `GET /exercises/{id}` | Loading an exercise's full details (returns `null` on 404) |
+| `GET /bodyparts`, `GET /muscles`, `GET /equipments` | Filling the search filter dropdowns |
+
+Requests time out after 10 s (connect) / 15 s (request) and run off the Swing event dispatch thread. Failed requests raise errors instead of silently returning empty results.
+
 ---
 ## Design Diagrams
 ### UML Class Diagram
 
 ```plantuml
-
-
 @startuml
-
-
 
 class Template
 Template : String templateId
@@ -169,13 +179,6 @@ Exercise : +getVideoUrl() String
 Exercise : +getInstructions() List<String>
 
 class ExerciseBuilder
-ExerciseBuilder : -String id
-ExerciseBuilder : -String name
-ExerciseBuilder : -List<String> targetMuscles
-ExerciseBuilder : -List<String> equipments
-ExerciseBuilder : -List<String> bodyParts
-ExerciseBuilder : -String videoUrl
-ExerciseBuilder : -List<String> instructions
 ExerciseBuilder : +id(String id) Builder
 ExerciseBuilder : +name(String name) Builder
 ExerciseBuilder : +targetMuscles(List<String> targetMuscles) Builder
@@ -185,25 +188,28 @@ ExerciseBuilder : +videoUrl(String videoUrl) Builder
 ExerciseBuilder : +instructions(List<String> instructions) Builder
 ExerciseBuilder : +build() Exercise
 
-Exercise +-- ExerciseBuilder
-ExerciseBuilder ..> Exercise
+class OngoingWorkout
+OngoingWorkout : -String sessionId
+OngoingWorkout : -String templateId
+OngoingWorkout : -String templateName
+OngoingWorkout : -LocalDateTime startTime
+OngoingWorkout : -List<SessionExerciseGroup> groups
+OngoingWorkout : -boolean finished
+OngoingWorkout : +OngoingWorkout(String, Template)
+OngoingWorkout : +getGroup(int) SessionExerciseGroup
+OngoingWorkout : +setCompleted(int, int, boolean) void
+OngoingWorkout : +isCompleted(int, int) boolean
+OngoingWorkout : +getCompletedSetCount() int
+OngoingWorkout : +getCompletedExercises() List<LogExerciseSet>
+OngoingWorkout : +markFinished() void
 
-
-Template "1" *-- "0..*" ExerciseSetGroup
-ExerciseSetGroup --> Exercise
-ExerciseSetGroup --> MeasurementType
-OngoingWorkout --* ExerciseSetGroup
-OngoingWorkout ..> LogEntry : creates
-LogEntry --* LogExerciseSet
-
-class Editor
-
-class OngoingWorkout <<planned removal>>
-OngoingWorkout : String templateName
-OngoingWorkout : LocalDateTime startTime
-OngoingWorkout : List<ExerciseSetGroup> groups
-OngoingWorkout : List<List<Boolean>> setCompleted
-note right of OngoingWorkout : Planned removal: the workout\nwill live in WorkoutState instead.
+class SessionExerciseGroup
+SessionExerciseGroup : -ExerciseSetGroup prescribedGroup
+SessionExerciseGroup : -List<Boolean> completedSets
+SessionExerciseGroup : +setCompleted(int, boolean) void
+SessionExerciseGroup : +isCompleted(int) boolean
+SessionExerciseGroup : +getCompletedSetCount() int
+SessionExerciseGroup : +getCompletedLogExercise() LogExerciseSet
 
 class LogEntry
 LogEntry : String templateName
@@ -211,9 +217,13 @@ LogEntry : LocalDateTime time
 LogEntry : List<LogExerciseSet> exercises
 
 class LogExerciseSet
+LogExerciseSet : String exerciseId
 LogExerciseSet : String exerciseName
+LogExerciseSet : MeasurementType measurementType
 LogExerciseSet : List<Double> weights
 LogExerciseSet : List<Integer> reps
+LogExerciseSet : List<Integer> times
+LogExerciseSet : List<Double> distances
 
 class FilterCriteria
 FilterCriteria : String nameQuery
@@ -221,21 +231,41 @@ FilterCriteria : String bodyPart
 FilterCriteria : String targetMuscle
 FilterCriteria : String equipment
 
+interface TemplateSpecification <<functional>>
+TemplateSpecification : +firstViolation(String name, int exerciseCount) Optional<String>
+TemplateSpecification : +and(TemplateSpecification other) TemplateSpecification
+
+class TemplateSpecifications <<final>>
+TemplateSpecifications : -HAS_NAME TemplateSpecification
+TemplateSpecifications : -HAS_EXERCISE TemplateSpecification
+TemplateSpecifications : +READY_TO_SAVE TemplateSpecification
 
 interface TemplateDataAccessInterface
 class JsonTemplateDataAccessObject
+interface LogEntryDataAccessInterface
+interface SearchExerciseDataAccessInterface
+interface ExerciseFilterOptionsDataAccessInterface
+
+Exercise +-- ExerciseBuilder
+ExerciseBuilder ..> Exercise : builds
+Template "1" *-- "0..*" ExerciseSetGroup
+ExerciseSetGroup --> Exercise
+ExerciseSetGroup --> MeasurementType
+OngoingWorkout ..> Template : created from
+OngoingWorkout --* SessionExerciseGroup
+SessionExerciseGroup --> ExerciseSetGroup : copy of
+SessionExerciseGroup ..> LogExerciseSet : creates
+LogEntry --* LogExerciseSet
+LogExerciseSet --> MeasurementType
+TemplateSpecifications ..> TemplateSpecification : defines
 JsonTemplateDataAccessObject ..|> TemplateDataAccessInterface
 TemplateDataAccessInterface ..> Template : saves and loads
-interface ExerciseAccess
-interface LogEntryDataAccessInterface
-
 
 @enduml
 ```
 
 #### Template editor draft model
-
-The diagram shows the editor state and the draft classes used while a template is being prepared. `Template`, `ExerciseSetGroup`, `Exercise`, and `MeasurementType` are the shared types shown above.
+The diagram shows the editor state and the draft classes used while a template is being prepared. `Template`, `ExerciseSetGroup`, `Exercise` and `MeasurementType` are the shared types shown above.
 
 ```mermaid
 classDiagram
@@ -279,15 +309,14 @@ classDiagram
 ```
 
 ### Sequence Diagrams
-
 #### Save a new or existing workout template
-
-The sequence diagram follows one Save request in call order. The controller and interactor use the input, output, and data-access interfaces. `AppBuilder` wires their concrete implementations.
+The sequence diagram follows one Save request in call order. The controller and interactor depend only on the input, output and data-access interfaces, and `AppBuilder` wires in the concrete classes.
 
 ```mermaid
 sequenceDiagram
     participant C as SaveTemplateController
     participant I as SaveTemplateInteractor
+    participant S as TemplateSpecifications
     participant D as JsonTemplateDataAccessObject
     participant P as SaveTemplatePresenter
     participant V as TemplateEditorViewModel
@@ -296,37 +325,55 @@ sequenceDiagram
     C->>V: Read the current editor draft
     V-->>C: WorkoutTemplateDraft
     C->>I: execute(SaveTemplateInputData)
-    I->>I: Validate draft and build Template
-    alt Draft is invalid
+    I->>S: READY_TO_SAVE.firstViolation(name, exerciseCount)
+    S-->>I: Optional violation
+    alt Name or exercises missing
         I->>P: presentFailure(message)
         P->>V: Publish the current draft and error
-    else Draft is valid
-        I->>D: get(templateName)
-        D-->>I: Existing template or null
-        alt Name belongs to another template
+    else Passes rules
+        I->>I: Parse set values and build Template
+        alt Set values are invalid
             I->>P: presentFailure(message)
             P->>V: Publish the current draft and error
-        else Name is available or belongs to this template
-            I->>D: save(template)
-            alt Write succeeds
-                D-->>I: Save completes
-                I->>P: presentSuccess(SaveTemplateOutputData)
-                P->>V: Publish the saved ID, name, and success message
-                Note over V: The app refreshes the home list and returns to it
-            else Write fails
-                D-->>I: UncheckedIOException
+        else Template built
+            I->>D: get(templateName)
+            D-->>I: Existing template or null
+            alt Name belongs to another template
                 I->>P: presentFailure(message)
                 P->>V: Publish the current draft and error
+            else Name is available or belongs to this template
+                I->>D: save(template)
+                alt Write succeeds
+                    D-->>I: Save completes
+                    I->>P: presentSuccess(SaveTemplateOutputData)
+                    P->>V: Publish the saved ID, name and success message
+                    Note over V: The app refreshes the home list and returns to it
+                else Write fails
+                    D-->>I: UncheckedIOException
+                    I->>P: presentFailure(message)
+                    P->>V: Publish the current draft and error
+                end
             end
         end
     end
 ```
+
 ---
 ## How to Run
+**Requirements:** JDK 11 or newer (`pom.xml` targets 11; built and tested with JDK 17), Maven, and an internet connection (needed for ExerciseDB).
 
-1. Open the repository in IntelliJ IDEA and load `pom.xml` as a Maven project. The app has been built and tested with JDK 17.
+1. Open the repository in IntelliJ IDEA and load `pom.xml` as a Maven project. Maven downloads the dependencies (`org.json`, Jackson, JUnit 5).
 2. Run `app.Main` from `src/main/java/app/Main.java`. Use the repository root as the working directory so the app can find `userdata/templates.json`.
-3. On the home screen, choose **Add Template** to create a routine or choose **Edit** beside a saved routine.
+3. The window opens on the home screen, where you can:
+   - **Add Template**: name the template, add catalogue or custom exercises, choose weight/reps or time/distance for each, and add sets.
+   - **Edit / Delete** a saved template.
+   - **Import / Export** a template as a `.json` file.
+   - **Start Workout / History**: buttons are present; their use cases are still being implemented.
+
+`app.test` is a temporary launcher for trying the standalone exercise search view.
+
+**Tests:** `mvn test` runs the JUnit tests in `src/test/java`. Checkstyle (Google style) runs during Maven's `validate` phase.
+
 ---
 ## Notes
 See [specification.md](specification.md) for the package layout.
