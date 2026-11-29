@@ -1,5 +1,9 @@
 package interface_adapter.workout;
 
+import entities.MeasurementType;
+import use_case.workout.WorkoutSnapshot;
+
+import java.util.ArrayList;
 import java.util.List;
 
 /** Display data for the workout card. List positions identify groups and sets. */
@@ -30,14 +34,39 @@ public final class WorkoutState {
         return groups;
     }
 
+    public static WorkoutState from(WorkoutSnapshot outputData) {
+        List<WorkoutState.Group> groups = new ArrayList<>();
+        for (WorkoutSnapshot.Group group : outputData.getGroups()) {
+            boolean weightReps = group.getMeasurementType() == MeasurementType.WEIGHT_REPS;
+            List<WorkoutState.SetRow> sets = new ArrayList<>();
+            for (WorkoutSnapshot.SetRow row : group.getSets()) {
+                sets.add(new WorkoutState.SetRow(
+                        weightReps ? display(row.getWeight()) : display(row.getTime()),
+                        weightReps ? display(row.getReps()) : display(row.getDistance()),
+                        row.isCompleted(), row.canComplete()));
+            }
+            groups.add(new WorkoutState.Group(group.getExerciseName(), group.getMeasurementType(),
+                    weightReps ? "Weight (kg)" : "Time (s)", weightReps ? "Reps" : "Distance", sets));
+        }
+        return new WorkoutState(
+                outputData.getSessionId(), outputData.getTemplateName(), groups);
+    }
+
+    private static String display(Number value) {
+        return value == null ? "" : value.toString();
+    }
+
     public static final class Group {
         private final String exerciseName;
+        private final MeasurementType measurementType;
         private final String firstLabel;
         private final String secondLabel;
         private final List<SetRow> sets;
 
-        public Group(String exerciseName, String firstLabel, String secondLabel, List<SetRow> sets) {
+        public Group(String exerciseName, MeasurementType measurementType,
+                     String firstLabel, String secondLabel, List<SetRow> sets) {
             this.exerciseName = exerciseName;
+            this.measurementType = measurementType;
             this.firstLabel = firstLabel;
             this.secondLabel = secondLabel;
             this.sets = List.copyOf(sets);
@@ -45,6 +74,10 @@ public final class WorkoutState {
 
         public String getExerciseName() {
             return exerciseName;
+        }
+
+        public MeasurementType getMeasurementType() {
+            return measurementType;
         }
 
         public String getFirstLabel() {

@@ -110,13 +110,47 @@ public class OngoingWorkout {
                              int setIndex,
                              boolean completed) {
 
-        if (finished) {
-            throw new IllegalStateException(
-                    "Cannot modify a finished workout");
-        }
+        requireActive();
+        groups.get(groupIndex).setCompleted(setIndex, completed);
+    }
 
-        groups.get(groupIndex)
-                .setCompleted(setIndex, completed);
+    public void editSet(int groupIndex, int setIndex, Double decimal, Integer whole) {
+        requireActive();
+        groups.get(groupIndex).replaceMeasurements(setIndex, decimal, whole);
+    }
+
+    public void removeSet(int groupIndex, int setIndex) {
+        requireActive();
+        groups.get(groupIndex).removeSet(setIndex);
+    }
+
+    public void removeExercise(int groupIndex) {
+        requireActive();
+        groups.remove(groupIndex);
+    }
+
+    public void changeMeasurementType(int groupIndex, MeasurementType type) {
+        requireActive();
+        groups.get(groupIndex).changeMeasurementType(type);
+    }
+
+    public void addSet(int groupIndex) {
+        requireActive();
+        groups.get(groupIndex).addBlankSet();
+    }
+
+    public void addExercise(Exercise exercise, MeasurementType measurementType) {
+        requireActive();
+        SessionExerciseGroup group =
+                new SessionExerciseGroup(new ExerciseSetGroup(exercise, measurementType));
+        group.addBlankSet();
+        groups.add(group);
+    }
+
+    private void requireActive() {
+        if (finished) {
+            throw new IllegalStateException("Cannot modify a finished workout");
+        }
     }
 
     /**

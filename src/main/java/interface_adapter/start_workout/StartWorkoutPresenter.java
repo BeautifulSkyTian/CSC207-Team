@@ -1,16 +1,13 @@
 package interface_adapter.start_workout;
 
-import entities.MeasurementType;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.home.HomeState;
 import interface_adapter.home.HomeViewModel;
 import interface_adapter.workout.WorkoutState;
 import interface_adapter.workout.WorkoutViewModel;
 import use_case.start_workout.StartWorkoutOutputBoundary;
-import use_case.start_workout.StartWorkoutOutputData;
+import use_case.workout.WorkoutSnapshot;
 
-import java.util.ArrayList;
-import java.util.List;
 
 /** Updates the workout and home view models after a Start Workout request. */
 public class StartWorkoutPresenter implements StartWorkoutOutputBoundary {
@@ -26,22 +23,8 @@ public class StartWorkoutPresenter implements StartWorkoutOutputBoundary {
     }
 
     @Override
-    public void prepareSuccessView(StartWorkoutOutputData outputData) {
-        List<WorkoutState.Group> groups = new ArrayList<>();
-        for (StartWorkoutOutputData.Group group : outputData.getGroups()) {
-            boolean weightReps = group.getMeasurementType() == MeasurementType.WEIGHT_REPS;
-            List<WorkoutState.SetRow> sets = new ArrayList<>();
-            for (StartWorkoutOutputData.SetRow row : group.getSets()) {
-                sets.add(new WorkoutState.SetRow(
-                        weightReps ? display(row.getWeight()) : display(row.getTime()),
-                        weightReps ? display(row.getReps()) : display(row.getDistance()),
-                        row.isCompleted(), row.canComplete()));
-            }
-            groups.add(new WorkoutState.Group(group.getExerciseName(),
-                    weightReps ? "Weight" : "Time", weightReps ? "Reps" : "Distance", sets));
-        }
-        workoutViewModel.setState(new WorkoutState(
-                outputData.getSessionId(), outputData.getTemplateName(), groups));
+    public void prepareSuccessView(WorkoutSnapshot outputData) {
+        workoutViewModel.setState(WorkoutState.from(outputData));
         workoutViewModel.firePropertyChange();
 
         homeViewModel.getState().setError(null);
@@ -58,7 +41,4 @@ public class StartWorkoutPresenter implements StartWorkoutOutputBoundary {
         homeViewModel.firePropertyChange();
     }
 
-    private static String display(Number value) {
-        return value == null ? "" : value.toString();
-    }
 }

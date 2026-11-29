@@ -1,14 +1,11 @@
 package use_case.start_workout;
 
 import entities.OngoingWorkout;
-import entities.SessionExerciseGroup;
-import entities.SessionSet;
 import entities.Template;
 import use_case.ActiveWorkoutStore;
 import use_case.TemplateDataAccessInterface;
+import use_case.workout.WorkoutSnapshot;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 /** Creates and stores the active workout from a saved template. */
@@ -39,25 +36,9 @@ public class StartWorkoutInteractor implements StartWorkoutInputBoundary {
         }
 
         OngoingWorkout workout = new OngoingWorkout(UUID.randomUUID().toString(), template);
-        StartWorkoutOutputData output = snapshot(workout);
+        WorkoutSnapshot output = WorkoutSnapshot.from(workout);
         workouts.set(workout);
         presenter.prepareSuccessView(output);
     }
 
-    private static StartWorkoutOutputData snapshot(OngoingWorkout workout) {
-        List<StartWorkoutOutputData.Group> groups = new ArrayList<>();
-        for (int groupIndex = 0; groupIndex < workout.getGroupCount(); groupIndex++) {
-            SessionExerciseGroup group = workout.getGroup(groupIndex);
-            List<StartWorkoutOutputData.SetRow> rows = new ArrayList<>();
-            for (int setIndex = 0; setIndex < group.getSetCount(); setIndex++) {
-                SessionSet set = group.getSet(setIndex);
-                rows.add(new StartWorkoutOutputData.SetRow(
-                        set.getWeight(), set.getReps(), set.getTime(), set.getDistance(),
-                        set.isCompleted(), set.canComplete()));
-            }
-            groups.add(new StartWorkoutOutputData.Group(
-                    group.getExercise().getName(), group.getMeasurementType(), rows));
-        }
-        return new StartWorkoutOutputData(workout.getSessionId(), workout.getTemplateName(), groups);
-    }
 }
