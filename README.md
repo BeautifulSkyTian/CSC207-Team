@@ -36,7 +36,7 @@ A Java Swing desktop app for finding exercises and building workouts. Users sear
 The user prepares a routine from the home screen before starting a workout.
 
 1. Choose **Add Template** to start a new draft, or choose **Edit** beside a saved template to open a draft with its current exercises and sets.
-2. Name the template, then add exercises from the exercise picker or type a custom exercise name.
+2. Name the template and choose **Add Exercise**. Search by name or filter, open an exercise to see its preview and instructions, then choose **Add to Template**. Use **Add Custom Exercise** to enter your own exercise name.
 3. Choose **Weight and reps** or **Time and distance** for each exercise. Use **Add Set** to enter the target values. Remove exercises or sets as needed.
 4. Choose **Save Template**. The app validates the draft, saves it locally and returns to the refreshed template list. An edited template keeps its ID, even if it is renamed.
 
@@ -116,7 +116,7 @@ Templates are stored in `userdata/templates.json` and workout logs in `userdata/
 
 | Endpoint | Used for |
 |---|---|
-| `GET /exercises?limit=50&name=…&bodyParts=…&targetMuscles=…&equipments=…&after=…` | Filtered exercise search. The API applies the filters, and the gateway follows `nextCursor` pages until it has about 50 results. The template editor's exercise picker calls this with no filters |
+| `GET /exercises?limit=50&name=…&bodyParts=…&targetMuscles=…&equipments=…&after=…` | Filtered exercise search from the home screen and template picker. The API applies the filters, and the gateway follows `nextCursor` pages until it has about 50 results |
 | `GET /exercises/{id}` | Loading an exercise's full details (returns `null` on 404) |
 | `GET /bodyparts`, `GET /muscles`, `GET /equipments` | Filling the search filter dropdowns |
 

@@ -48,6 +48,8 @@ import view.WorkoutView;
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
@@ -76,11 +78,15 @@ public class AppBuilder {
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
     private final TemplateEditorViewModel templateEditorViewModel = new TemplateEditorViewModel();
     private final TemplateDataAccessInterface templates = new JsonTemplateDataAccessObject();
+    private final ExternalExerciseApiGateway exerciseGateway = new ExternalExerciseApiGateway();
 
     private final ActiveWorkoutStore activeWorkout = new InMemoryActiveWorkoutStore();
 
     private HomeViewModel homeViewModel;
     private HomeView homeView;
+    private List<String> bodyParts = List.of();
+    private List<String> targetMuscles = List.of();
+    private List<String> equipment = List.of();
 
     /** Creates a builder whose window shows the view named by its view manager model. */
     public AppBuilder() {
@@ -122,7 +128,7 @@ public class AppBuilder {
                 new SaveTemplateInteractor(templates, savePresenter), templateEditorViewModel);
         CreateTemplateView editor = new CreateTemplateView(
                 templateEditorViewModel, editController, saveController,
-                () -> new ExternalExerciseApiGateway().searchExercises(null, null, null, null),
+                this::createExerciseSearchView,
                 () -> showView(homeView.getViewName()));
         cardPanel.add(editor, editor.getViewName());
 
@@ -229,24 +235,29 @@ public class AppBuilder {
      * @return this builder
      */
     public AppBuilder addSearchExerciseUseCase() {
-        ExternalExerciseApiGateway gateway = new ExternalExerciseApiGateway();
-        SearchExerciseViewModel searchViewModel = new SearchExerciseViewModel();
-        SearchExerciseOutputBoundary presenter = new SearchExercisePresenter(searchViewModel);
-        SearchExerciseInputBoundary interactor =
-                new SearchExerciseInteractor(gateway, presenter);
-        SearchExerciseController controller = new SearchExerciseController(interactor);
+        try {
+            bodyParts = exerciseGateway.fetchAllBodyParts();
+            targetMuscles = exerciseGateway.fetchAllMuscles();
+            equipment = exerciseGateway.fetchAllEquipments();
+        } catch (RuntimeException exception) {
+            Logger.getLogger(AppBuilder.class.getName()).log(Level.WARNING,
+                    "Could not load the ExerciseDB filter options.", exception);
+        }
 
-        List<String> bodyParts = gateway.fetchAllBodyParts();
-        List<String> targetMuscles = gateway.fetchAllMuscles();
-        List<String> equipment = gateway.fetchAllEquipments();
-
-        SearchExerciseView searchView = new SearchExerciseView(
-                controller, searchViewModel, bodyParts, targetMuscles, equipment);
+        SearchExerciseView searchView = createExerciseSearchView();
         String searchViewName = "search exercise";
         cardPanel.add(searchView, searchViewName);
 
         homeView.setSearchExercisesAction(() -> showView(searchViewName));
-        searchView.setBackToHomeAction(() -> showView(homeView.getViewName()));
+        searchView.setBackAction("Home", () -> showView(homeView.getViewName()));
         return this;
+    }
+
+    private SearchExerciseView createExerciseSearchView() {
+        SearchExerciseViewModel searchViewModel = new SearchExerciseViewModel();
+        SearchExerciseOutputBoundary presenter = new SearchExercisePresenter(searchViewModel);
+        SearchExerciseInputBoundary interactor = new SearchExerciseInteractor(exerciseGateway, presenter);
+        SearchExerciseController controller = new SearchExerciseController(interactor);
+        return new SearchExerciseView(controller, searchViewModel, bodyParts, targetMuscles, equipment);
     }
 }

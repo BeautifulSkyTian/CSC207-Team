@@ -33,8 +33,8 @@ public class ExternalExerciseApiGateway implements SearchExerciseDataAccessInter
   private static final int SEARCH_LIMIT = 50;
 
   private final String baseUrl;
-  private final HttpClient httpClient;
   private final ObjectMapper objectMapper;
+  private HttpClient httpClient;
 
   /**
    * Creates a gateway using the default ExerciseDB V1 base URL.
@@ -50,9 +50,6 @@ public class ExternalExerciseApiGateway implements SearchExerciseDataAccessInter
    */
   public ExternalExerciseApiGateway(String baseUrl) {
     this.baseUrl = baseUrl;
-    this.httpClient = HttpClient.newBuilder()
-        .connectTimeout(CONNECT_TIMEOUT)
-        .build();
     this.objectMapper = new ObjectMapper();
   }
 
@@ -111,7 +108,7 @@ public class ExternalExerciseApiGateway implements SearchExerciseDataAccessInter
         .build();
 
     try {
-      HttpResponse<String> response = httpClient.send(
+      HttpResponse<String> response = getHttpClient().send(
           request, HttpResponse.BodyHandlers.ofString());
 
       int status = response.statusCode();
@@ -133,6 +130,13 @@ public class ExternalExerciseApiGateway implements SearchExerciseDataAccessInter
       throw new RuntimeException(
           "Request interrupted while calling ExerciseDB API: " + path, ex);
     }
+  }
+
+  private synchronized HttpClient getHttpClient() {
+    if (httpClient == null) {
+      httpClient = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
+    }
+    return httpClient;
   }
 
   private Exercise mapToExercise(JsonNode node) {
