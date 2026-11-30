@@ -7,7 +7,6 @@ import interface_adapter.import_template.ImportTemplateController;
 import interface_adapter.load_templates.LoadTemplatesController;
 import interface_adapter.start_workout.StartWorkoutController;
 import interface_adapter.view_history.ViewHistoryController;
-
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -32,7 +31,9 @@ import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-/** Home screen: template list, Start Workout, History, Import and Export. */
+/**
+ * Home screen: template list, Start Workout, History, Import, Export, and Search Exercises.
+ */
 public class HomeView extends JPanel implements PropertyChangeListener {
 
     private static final String JSON_EXTENSION = "json";
@@ -54,6 +55,7 @@ public class HomeView extends JPanel implements PropertyChangeListener {
     private ViewHistoryController viewHistoryController;
     private ImportTemplateController importTemplateController;
     private ExportTemplateController exportTemplateController;
+    private Runnable searchExercisesAction;
 
     /**
      * Creates the home view and starts listening to its view model.
@@ -76,15 +78,20 @@ public class HomeView extends JPanel implements PropertyChangeListener {
         add(header, BorderLayout.NORTH);
 
         templateRows.setLayout(new BoxLayout(templateRows, BoxLayout.Y_AXIS));
-        add(new JScrollPane(new VerticalScrollPanel(templateRows),
-                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER),
+        add(
+                new JScrollPane(
+                        new VerticalScrollPanel(templateRows),
+                        JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                        JScrollPane.HORIZONTAL_SCROLLBAR_NEVER),
                 BorderLayout.CENTER);
 
-        JPanel buttons = new JPanel(new GridLayout(2, 2, 8, 6));
+        JPanel buttons = new JPanel(new GridLayout(3, 2, 8, 6));
         buttons.add(startWorkoutButton);
         buttons.add(historyButton);
         buttons.add(importButton);
         buttons.add(exportButton);
+        JButton searchExercisesButton = new JButton("Search Exercises");
+        buttons.add(searchExercisesButton);
 
         JPanel bottom = new JPanel(new BorderLayout(0, 8));
         bottom.add(buttons, BorderLayout.NORTH);
@@ -95,11 +102,20 @@ public class HomeView extends JPanel implements PropertyChangeListener {
         historyButton.addActionListener(e -> viewHistoryController.execute());
         importButton.addActionListener(e -> onImport());
         exportButton.addActionListener(e -> onExport());
+        searchExercisesButton.addActionListener(event -> {
+            if (searchExercisesAction != null) {
+                searchExercisesAction.run();
+            }
+        });
 
         updateView(homeViewModel.getState());
     }
 
-    /** @return the name this view is registered under in the ViewManager */
+    /**
+     * Returns the name this view is registered under in the ViewManager.
+     *
+     * @return the view name
+     */
     public String getViewName() {
         return homeViewModel.getViewName();
     }
@@ -109,7 +125,9 @@ public class HomeView extends JPanel implements PropertyChangeListener {
         updateView((HomeState) evt.getNewValue());
     }
 
-    /** Asks the load templates use case to fill the template list. */
+    /**
+     * Asks the load templates use case to fill the template list.
+     */
     public void loadTemplates() {
         loadTemplatesController.execute();
     }
@@ -146,8 +164,14 @@ public class HomeView extends JPanel implements PropertyChangeListener {
         }
 
         File destination = new File(withJsonExtension(chooser.getSelectedFile().getAbsolutePath()));
-        if (destination.isFile() && JOptionPane.showConfirmDialog(this, "Replace the existing file?",
-                "Export Template", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+        if (destination.isFile()
+                && JOptionPane.showConfirmDialog(
+                this,
+                "Replace the existing file?",
+                "Export Template",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE)
+                != JOptionPane.YES_OPTION) {
             return;
         }
         exportTemplateController.execute(selected, destination.getPath());
@@ -159,13 +183,22 @@ public class HomeView extends JPanel implements PropertyChangeListener {
     }
 
     private void onDeleteTemplate(String name) {
-        JScrollPane namePreview = new JScrollPane(new WrappingText(name),
-                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        JScrollPane namePreview = new JScrollPane(
+                new WrappingText(name),
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         namePreview.setPreferredSize(new Dimension(320, 60));
         Object[] message = {"Delete this workout template?", namePreview};
         Object[] options = {"Delete", "Cancel"};
-        int choice = JOptionPane.showOptionDialog(this, message, "Delete Template",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, options, options[1]);
+        int choice = JOptionPane.showOptionDialog(
+                this,
+                message,
+                "Delete Template",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.WARNING_MESSAGE,
+                null,
+                options,
+                options[1]);
         if (choice == 0) {
             loadTemplatesController.deleteTemplate(name);
         }
@@ -246,41 +279,76 @@ public class HomeView extends JPanel implements PropertyChangeListener {
         templateRows.repaint();
     }
 
-    /** Start Workout and Export are only enabled while a template is selected. */
+    /**
+     * Start Workout and Export are only enabled while a template is selected.
+     */
     private void updateButtons() {
         boolean hasSelection = homeViewModel.getState().getSelectedTemplateName() != null;
         startWorkoutButton.setEnabled(hasSelection);
         exportButton.setEnabled(hasSelection);
     }
 
-    /** @param controller the controller for the load templates use case */
+    /**
+     * Sets the controller for the load templates use case.
+     *
+     * @param controller the controller for the load templates use case
+     */
     public void setLoadTemplatesController(LoadTemplatesController controller) {
         this.loadTemplatesController = controller;
     }
 
-    /** Sets the action that opens a fresh template editor. */
+    /**
+     * Sets the action that opens a fresh template editor.
+     *
+     * @param action callback to run when Add Template is clicked
+     */
     public void setAddTemplateAction(Runnable action) {
         addTemplateButton.addActionListener(event -> action.run());
         addTemplateButton.setEnabled(true);
     }
 
-    /** @param controller the controller for the start workout use case */
+    /**
+     * Sets the controller for the start workout use case.
+     *
+     * @param controller the controller for the start workout use case
+     */
     public void setStartWorkoutController(StartWorkoutController controller) {
         this.startWorkoutController = controller;
     }
 
-    /** @param controller the controller for the view history use case */
+    /**
+     * Sets the controller for the view history use case.
+     *
+     * @param controller the controller for the view history use case
+     */
     public void setViewHistoryController(ViewHistoryController controller) {
         this.viewHistoryController = controller;
     }
 
-    /** @param controller the controller for the import template use case */
+    /**
+     * Sets the controller for the import template use case.
+     *
+     * @param controller the controller for the import template use case
+     */
     public void setImportTemplateController(ImportTemplateController controller) {
         this.importTemplateController = controller;
     }
 
-    /** @param controller the controller for the export template use case */
+    /**
+     * Sets the controller for the export template use case.
+     *
+     * @param controller the controller for the export template use case
+     */
     public void setExportTemplateController(ExportTemplateController controller) {
         this.exportTemplateController = controller;
+    }
+
+    /**
+     * Sets the action that opens the exercise search view.
+     *
+     * @param action callback to run when Search Exercises is clicked
+     */
+    public void setSearchExercisesAction(Runnable action) {
+        this.searchExercisesAction = action;
     }
 }

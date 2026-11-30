@@ -22,6 +22,7 @@ public class Main {
                     .addViewHistoryUseCase()
                     .addImportTemplateUseCase()
                     .addExportTemplateUseCase()
+                    .addSearchExerciseUseCase()
                     .build();
             application.setVisible(true);
         });
