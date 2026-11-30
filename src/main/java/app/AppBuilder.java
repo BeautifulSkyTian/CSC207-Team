@@ -20,6 +20,9 @@ import interface_adapter.load_templates.LoadTemplatesController;
 import interface_adapter.load_templates.LoadTemplatesPresenter;
 import interface_adapter.save_template.SaveTemplateController;
 import interface_adapter.save_template.SaveTemplatePresenter;
+import interface_adapter.search_exercise.SearchExerciseController;
+import interface_adapter.search_exercise.SearchExercisePresenter;
+import interface_adapter.search_exercise.SearchExerciseViewModel;
 import interface_adapter.start_workout.StartWorkoutController;
 import interface_adapter.start_workout.StartWorkoutPresenter;
 import interface_adapter.view_history.ViewHistoryController;
@@ -32,14 +35,19 @@ import use_case.export_template.ExportTemplateInteractor;
 import use_case.import_template.ImportTemplateInteractor;
 import use_case.load_templates.LoadTemplatesInteractor;
 import use_case.save_template.SaveTemplateInteractor;
+import use_case.search_exercise.SearchExerciseInputBoundary;
+import use_case.search_exercise.SearchExerciseInteractor;
+import use_case.search_exercise.SearchExerciseOutputBoundary;
 import use_case.start_workout.StartWorkoutInteractor;
 import view.CreateTemplateView;
 import view.HomeView;
+import view.SearchExerciseView;
 import view.ViewManager;
 import view.WorkoutView;
 
 import java.awt.CardLayout;
 import java.awt.Dimension;
+import java.util.List;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
@@ -213,5 +221,32 @@ public class AppBuilder {
     private void showView(String name) {
         viewManagerModel.setState(name);
         viewManagerModel.firePropertyChange();
+    }
+
+    /**
+     * Adds the search exercise use case and wires its view to the home screen.
+     *
+     * @return this builder
+     */
+    public AppBuilder addSearchExerciseUseCase() {
+        ExternalExerciseApiGateway gateway = new ExternalExerciseApiGateway();
+        SearchExerciseViewModel searchViewModel = new SearchExerciseViewModel();
+        SearchExerciseOutputBoundary presenter = new SearchExercisePresenter(searchViewModel);
+        SearchExerciseInputBoundary interactor =
+                new SearchExerciseInteractor(gateway, presenter);
+        SearchExerciseController controller = new SearchExerciseController(interactor);
+
+        List<String> bodyParts = gateway.fetchAllBodyParts();
+        List<String> targetMuscles = gateway.fetchAllMuscles();
+        List<String> equipment = gateway.fetchAllEquipments();
+
+        SearchExerciseView searchView = new SearchExerciseView(
+                controller, searchViewModel, bodyParts, targetMuscles, equipment);
+        String searchViewName = "search exercise";
+        cardPanel.add(searchView, searchViewName);
+
+        homeView.setSearchExercisesAction(() -> showView(searchViewName));
+        searchView.setBackToHomeAction(() -> showView(homeView.getViewName()));
+        return this;
     }
 }

@@ -55,11 +55,14 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
   private final JComboBox<String> bodyPartComboBox;
   private final JComboBox<String> targetMuscleComboBox;
   private final JComboBox<String> equipmentComboBox;
+  private final JButton backToHomeButton;
   private final JButton searchButton;
   private final JLabel statusLabel;
 
   private final DefaultListModel<Exercise> resultsListModel;
   private final JList<Exercise> resultsList;
+
+  private Runnable backToHomeAction;
 
   /**
    * Constructs a {@code SearchExerciseView} and binds it to the given controller and view model.
@@ -71,11 +74,11 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
    * @param equipmentOptions initial options for the equipment filter dropdown
    */
   public SearchExerciseView(
-      SearchExerciseController controller,
-      SearchExerciseViewModel viewModel,
-      List<String> bodyPartOptions,
-      List<String> targetMuscleOptions,
-      List<String> equipmentOptions) {
+          SearchExerciseController controller,
+          SearchExerciseViewModel viewModel,
+          List<String> bodyPartOptions,
+          List<String> targetMuscleOptions,
+          List<String> equipmentOptions) {
     this.controller = Objects.requireNonNull(controller, "Controller must not be null");
     this.viewModel = Objects.requireNonNull(viewModel, "ViewModel must not be null");
     this.viewModel.addPropertyChangeListener(this);
@@ -84,6 +87,7 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
     this.bodyPartComboBox = new JComboBox<>(buildOptionsArray(bodyPartOptions));
     this.targetMuscleComboBox = new JComboBox<>(buildOptionsArray(targetMuscleOptions));
     this.equipmentComboBox = new JComboBox<>(buildOptionsArray(equipmentOptions));
+    this.backToHomeButton = new JButton("Home");
     this.searchButton = new JButton("Search");
     this.statusLabel = new JLabel(" ");
 
@@ -92,6 +96,15 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
 
     initLayout();
     initListeners();
+  }
+
+  /**
+   * Sets the action executed when the Home button is clicked.
+   *
+   * @param action callback to run to return to the home view
+   */
+  public void setBackToHomeAction(Runnable action) {
+    this.backToHomeAction = action;
   }
 
   /**
@@ -119,7 +132,7 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
     setLayout(new BorderLayout(10, 10));
     setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
-    // Top panel: Name input + Dropdown filters + Search button
+    // Top panel: Name input + Dropdown filters + Action buttons
     JPanel filterPanel = new JPanel(new GridBagLayout());
     filterPanel.setBorder(BorderFactory.createTitledBorder("Search & Filter Exercises"));
     GridBagConstraints gbc = new GridBagConstraints();
@@ -152,7 +165,8 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
     gbc.gridx = 3;
     filterPanel.add(equipmentComboBox, gbc);
 
-    JPanel actionRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+    JPanel actionRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+    actionRow.add(backToHomeButton);
     actionRow.add(searchButton);
     gbc.gridx = 0;
     gbc.gridy = 2;
@@ -176,9 +190,14 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
   }
 
   /**
-   * Registers action and mouse listeners for search triggers and row selection.
+   * Registers action and mouse listeners for navigation, search triggers, and row selection.
    */
   private void initListeners() {
+    backToHomeButton.addActionListener(e -> {
+      if (backToHomeAction != null) {
+        backToHomeAction.run();
+      }
+    });
     searchButton.addActionListener(e -> triggerSearch());
     nameSearchField.addActionListener(e -> triggerSearch());
 
@@ -189,8 +208,8 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
         if (e.getClickCount() >= 1 && SwingUtilities.isLeftMouseButton(e)) {
           int index = resultsList.locationToIndex(e.getPoint());
           Rectangle cellBounds = (index >= 0)
-              ? resultsList.getCellBounds(index, index)
-              : null;
+                  ? resultsList.getCellBounds(index, index)
+                  : null;
 
           if (cellBounds != null && cellBounds.contains(e.getPoint())) {
             resultsList.setSelectedIndex(index);
@@ -372,9 +391,9 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
     sb.append("Target Muscles: ").append(joinOrNone(exercise.getTargetMuscles())).append("\n");
     sb.append("Equipment: ").append(joinOrNone(exercise.getEquipments())).append("\n");
     sb.append("Video URL: ").append(
-        (exercise.getVideoUrl() == null || exercise.getVideoUrl().isBlank())
-            ? "N/A"
-            : exercise.getVideoUrl()
+            (exercise.getVideoUrl() == null || exercise.getVideoUrl().isBlank())
+                    ? "N/A"
+                    : exercise.getVideoUrl()
     ).append("\n\n");
 
     sb.append("Instructions:\n");
@@ -430,25 +449,25 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
      */
     @Override
     public Component getListCellRendererComponent(
-        JList<?> list,
-        Object value,
-        int index,
-        boolean isSelected,
-        boolean cellHasFocus) {
+            JList<?> list,
+            Object value,
+            int index,
+            boolean isSelected,
+            boolean cellHasFocus) {
       super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
       setPreferredSize(new Dimension(0, 54));
       if (value instanceof Exercise) {
         Exercise ex = (Exercise) value;
         String muscles = ex.getTargetMuscles().isEmpty()
-            ? "General"
-            : String.join(", ", ex.getTargetMuscles());
+                ? "General"
+                : String.join(", ", ex.getTargetMuscles());
         String equip = ex.getEquipments().isEmpty()
-            ? "Bodyweight / None"
-            : String.join(", ", ex.getEquipments());
+                ? "Bodyweight / None"
+                : String.join(", ", ex.getEquipments());
         setText("<html><b>" + escapeHtml(ex.getName()) + "</b><br/>"
-            + "<span style='color:#555555;font-size:11px;'>"
-            + "Target: " + escapeHtml(muscles) + " | Equipment: " + escapeHtml(equip)
-            + "</span></html>");
+                + "<span style='color:#555555;font-size:11px;'>"
+                + "Target: " + escapeHtml(muscles) + " | Equipment: " + escapeHtml(equip)
+                + "</span></html>");
       }
       return this;
     }
@@ -464,8 +483,8 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
         return "";
       }
       return text.replace("&", "&amp;")
-          .replace("<", "&lt;")
-          .replace(">", "&gt;");
+              .replace("<", "&lt;")
+              .replace(">", "&gt;");
     }
   }
 
@@ -494,9 +513,9 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
         int maxWidth = 220;
         if (icon.getIconWidth() > maxWidth) {
           int scaledHeight = (int) ((double) icon.getIconHeight() * maxWidth
-              / icon.getIconWidth());
+                  / icon.getIconWidth());
           Image scaled = icon.getImage().getScaledInstance(
-              maxWidth, scaledHeight, Image.SCALE_DEFAULT);
+                  maxWidth, scaledHeight, Image.SCALE_DEFAULT);
           return new ImageIcon(scaled);
         }
         return icon;
