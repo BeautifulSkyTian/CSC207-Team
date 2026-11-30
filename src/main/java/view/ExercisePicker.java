@@ -75,16 +75,23 @@ final class ExercisePicker {
             if (selected != null) {
                 return selected;
             }
-            String customName = name.getText().strip();
-            if (!customName.isEmpty()) {
-                return new Exercise.ExerciseBuilder()
-                        .id("custom-" + UUID.randomUUID())
-                        .name(customName)
-                        .build();
+            Exercise custom = createCustomExercise(name.getText());
+            if (custom != null) {
+                return custom;
             }
             status.setText("Select an exercise or enter a name.");
         }
         return null;
+    }
+
+    static Exercise createCustomExercise(String name) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        return new Exercise.ExerciseBuilder()
+                .id("custom-" + UUID.randomUUID())
+                .name(name.strip())
+                .build();
     }
 
     private void filterCatalog() {
