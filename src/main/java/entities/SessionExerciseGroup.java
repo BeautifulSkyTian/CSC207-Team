@@ -12,6 +12,7 @@ public class SessionExerciseGroup {
 
     private final ExerciseSetGroup prescribedGroup;
     private final List<SessionSet> sets;
+    private MeasurementType measurementType;
 
     /**
      * Creates a session exercise group from a template group.
@@ -27,6 +28,7 @@ public class SessionExerciseGroup {
 
         // Deep copy to avoid modifying the original template.
         this.prescribedGroup = new ExerciseSetGroup(group);
+        this.measurementType = group.getMeasurementType();
 
         this.sets = new ArrayList<>();
 
@@ -53,6 +55,7 @@ public class SessionExerciseGroup {
                 new ExerciseSetGroup(other.prescribedGroup);
 
         this.sets = new ArrayList<>(other.sets);
+        this.measurementType = other.measurementType;
     }
 
     /**
@@ -60,6 +63,27 @@ public class SessionExerciseGroup {
      */
     public ExerciseSetGroup getPrescribedGroup() {
         return new ExerciseSetGroup(prescribedGroup);
+    }
+
+    void addBlankSet() {
+        sets.add(getMeasurementType() == MeasurementType.WEIGHT_REPS
+                ? SessionSet.weightReps(null, null) : SessionSet.timeDistance(null, null));
+    }
+
+    void replaceMeasurements(int index, Double decimal, Integer whole) {
+        sets.set(index, getSet(index).withMeasurements(decimal, whole));
+    }
+
+    void removeSet(int index) {
+        sets.remove(index);
+    }
+
+    void changeMeasurementType(MeasurementType type) {
+        java.util.Objects.requireNonNull(type, "measurement type");
+        if (type != measurementType) {
+            sets.replaceAll(set -> set.withMeasurementType(type));
+            measurementType = type;
+        }
     }
 
     public int getSetCount() {
@@ -71,7 +95,7 @@ public class SessionExerciseGroup {
     }
 
     public MeasurementType getMeasurementType() {
-        return prescribedGroup.getMeasurementType();
+        return measurementType;
     }
 
     /** Returns an immutable snapshot of the specified set. */

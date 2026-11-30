@@ -1,16 +1,21 @@
-package use_case.start_workout;
+package use_case.workout;
 
 import entities.MeasurementType;
+import entities.OngoingWorkout;
+import entities.SessionExerciseGroup;
+import entities.SessionSet;
+
+import java.util.ArrayList;
 
 import java.util.List;
 
-/** Snapshot of the initial workout checklist. List positions identify groups and sets. */
-public final class StartWorkoutOutputData {
+/** Snapshot of the workout checklist. List positions identify groups and sets. */
+public final class WorkoutSnapshot {
     private final String sessionId;
     private final String templateName;
     private final List<Group> groups;
 
-    public StartWorkoutOutputData(String sessionId, String templateName, List<Group> groups) {
+    public WorkoutSnapshot(String sessionId, String templateName, List<Group> groups) {
         this.sessionId = sessionId;
         this.templateName = templateName;
         this.groups = List.copyOf(groups);
@@ -93,5 +98,21 @@ public final class StartWorkoutOutputData {
         public boolean canComplete() {
             return canComplete;
         }
+    }
+    public static WorkoutSnapshot from(OngoingWorkout workout) {
+        List<WorkoutSnapshot.Group> groups = new ArrayList<>();
+        for (int groupIndex = 0; groupIndex < workout.getGroupCount(); groupIndex++) {
+            SessionExerciseGroup group = workout.getGroup(groupIndex);
+            List<WorkoutSnapshot.SetRow> rows = new ArrayList<>();
+            for (int setIndex = 0; setIndex < group.getSetCount(); setIndex++) {
+                SessionSet set = group.getSet(setIndex);
+                rows.add(new WorkoutSnapshot.SetRow(
+                        set.getWeight(), set.getReps(), set.getTime(), set.getDistance(),
+                        set.isCompleted(), set.canComplete()));
+            }
+            groups.add(new WorkoutSnapshot.Group(
+                    group.getExercise().getName(), group.getMeasurementType(), rows));
+        }
+        return new WorkoutSnapshot(workout.getSessionId(), workout.getTemplateName(), groups);
     }
 }
