@@ -5,15 +5,16 @@ import interface_adapter.search_exercise.SearchExerciseController;
 import interface_adapter.search_exercise.SearchExerciseViewModel;
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Frame;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Image;
 import java.awt.Insets;
 import java.awt.Rectangle;
+import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
@@ -21,6 +22,7 @@ import java.beans.PropertyChangeListener;
 import java.net.URI;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -55,14 +57,16 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
   private final JComboBox<String> bodyPartComboBox;
   private final JComboBox<String> targetMuscleComboBox;
   private final JComboBox<String> equipmentComboBox;
-  private final JButton backToHomeButton;
+  private final JButton backButton;
   private final JButton searchButton;
+  private final JButton customExerciseButton;
   private final JLabel statusLabel;
 
   private final DefaultListModel<Exercise> resultsListModel;
   private final JList<Exercise> resultsList;
 
-  private Runnable backToHomeAction;
+  private Runnable backAction;
+  private Consumer<Exercise> selectionAction;
 
   /**
    * Constructs a {@code SearchExerciseView} and binds it to the given controller and view model.
@@ -87,8 +91,10 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
     this.bodyPartComboBox = new JComboBox<>(buildOptionsArray(bodyPartOptions));
     this.targetMuscleComboBox = new JComboBox<>(buildOptionsArray(targetMuscleOptions));
     this.equipmentComboBox = new JComboBox<>(buildOptionsArray(equipmentOptions));
-    this.backToHomeButton = new JButton("Home");
+    this.backButton = new JButton("Home");
     this.searchButton = new JButton("Search");
+    this.customExerciseButton = new JButton("Add Custom Exercise");
+    this.customExerciseButton.setVisible(false);
     this.statusLabel = new JLabel(" ");
 
     this.resultsListModel = new DefaultListModel<>();
@@ -99,12 +105,21 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
   }
 
   /**
-   * Sets the action executed when the Home button is clicked.
+   * Sets the label and action for leaving the search view.
    *
-   * @param action callback to run to return to the home view
+   * @param label the navigation button text
+   * @param action callback to run when the navigation button is clicked
    */
-  public void setBackToHomeAction(Runnable action) {
-    this.backToHomeAction = action;
+  public void setBackAction(String label, Runnable action) {
+    backButton.setText(label);
+    backAction = action;
+  }
+
+  /** Enables selecting a catalog exercise or entering a custom one. */
+  void setSelectionActions(Consumer<Exercise> selectExercise, Runnable addCustomExercise) {
+    selectionAction = selectExercise;
+    customExerciseButton.addActionListener(event -> addCustomExercise.run());
+    customExerciseButton.setVisible(true);
   }
 
   /**
@@ -166,7 +181,8 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
     filterPanel.add(equipmentComboBox, gbc);
 
     JPanel actionRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-    actionRow.add(backToHomeButton);
+    actionRow.add(customExerciseButton);
+    actionRow.add(backButton);
     actionRow.add(searchButton);
     gbc.gridx = 0;
     gbc.gridy = 2;
@@ -193,9 +209,9 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
    * Registers action and mouse listeners for navigation, search triggers, and row selection.
    */
   private void initListeners() {
-    backToHomeButton.addActionListener(e -> {
-      if (backToHomeAction != null) {
-        backToHomeAction.run();
+    backButton.addActionListener(e -> {
+      if (backAction != null) {
+        backAction.run();
       }
     });
     searchButton.addActionListener(e -> triggerSearch());
@@ -205,7 +221,7 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
     resultsList.addMouseListener(new MouseAdapter() {
       @Override
       public void mouseClicked(MouseEvent e) {
-        if (e.getClickCount() >= 1 && SwingUtilities.isLeftMouseButton(e)) {
+        if (resultsList.isEnabled() && SwingUtilities.isLeftMouseButton(e)) {
           int index = resultsList.locationToIndex(e.getPoint());
           Rectangle cellBounds = (index >= 0)
                   ? resultsList.getCellBounds(index, index)
@@ -267,6 +283,8 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
     bodyPartComboBox.setEnabled(enabled);
     targetMuscleComboBox.setEnabled(enabled);
     equipmentComboBox.setEnabled(enabled);
+    resultsList.setEnabled(enabled);
+    customExerciseButton.setEnabled(enabled);
   }
 
   /**
@@ -324,13 +342,14 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
    * @param exercise the selected exercise whose details should be displayed
    */
   private void showExerciseDetailDialog(Exercise exercise) {
-    if (exercise == null) {
+    if (exercise == null || !isShowing()) {
       return;
     }
     statusLabel.setText(" ");
 
-    Frame owner = (Frame) SwingUtilities.getWindowAncestor(this);
-    JDialog dialog = new JDialog(owner, exercise.getName(), true);
+    Window owner = SwingUtilities.getWindowAncestor(this);
+    JDialog dialog = new JDialog(owner, exercise.getName(), Dialog.ModalityType.APPLICATION_MODAL);
+    dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
     dialog.setLayout(new BorderLayout(10, 10));
     dialog.setSize(500, 560);
     dialog.setLocationRelativeTo(this);
@@ -368,11 +387,18 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
     JScrollPane detailScroll = new JScrollPane(detailsArea);
     content.add(detailScroll, BorderLayout.CENTER);
 
-    // Bottom section: Close button
     JPanel bottomBar = new JPanel(new FlowLayout(FlowLayout.RIGHT));
     JButton closeButton = new JButton("Close");
     closeButton.addActionListener(e -> dialog.dispose());
     bottomBar.add(closeButton);
+    if (selectionAction != null) {
+      JButton addButton = new JButton("Add to Template");
+      addButton.addActionListener(e -> {
+        dialog.dispose();
+        selectionAction.accept(exercise);
+      });
+      bottomBar.add(addButton);
+    }
     content.add(bottomBar, BorderLayout.SOUTH);
 
     dialog.add(content);
@@ -545,6 +571,7 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
    * @param exerciseId identifier of the exercise selected by the user
    */
   private void requestExerciseDetails(String exerciseId) {
+    setSearchControlsEnabled(false);
     statusLabel.setText("Loading exercise details...");
 
     new SwingWorker<Void, Void>() {
@@ -556,6 +583,7 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
 
       @Override
       protected void done() {
+        setSearchControlsEnabled(true);
         try {
           get();
         } catch (Exception ex) {
