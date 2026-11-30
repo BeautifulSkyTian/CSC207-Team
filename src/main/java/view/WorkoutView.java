@@ -2,7 +2,9 @@ package view;
 
 import entities.Exercise;
 import entities.MeasurementType;
+import interface_adapter.cancel_workout.CancelWorkoutController;
 import interface_adapter.edit_workout.EditWorkoutController;
+import interface_adapter.finish_workout.FinishWorkoutController;
 import interface_adapter.workout.WorkoutState;
 import interface_adapter.workout.WorkoutViewModel;
 
@@ -29,6 +31,7 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
@@ -46,6 +49,8 @@ public class WorkoutView extends JPanel {
     private final EditWorkoutController controller;
     private final ExercisePicker exercisePicker;
     private final Map<List<Integer>, List<String>> drafts = new HashMap<>();
+    private final JButton cancelWorkout = new JButton("Cancel Workout");
+    private final JButton finishWorkout = new JButton("Finish Workout");
     private final JButton addExercise = new JButton("Add Exercise");
     private String displayedSession = "";
     private boolean updatingText;
@@ -69,9 +74,15 @@ public class WorkoutView extends JPanel {
                 JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER),
                 BorderLayout.CENTER);
         JPanel footer = new JPanel(new BorderLayout(8, 0));
-        footer.add(feedback, BorderLayout.CENTER);
+        footer.add(feedback, BorderLayout.NORTH);
         if (controller != null) {
-            footer.add(addExercise, BorderLayout.WEST);
+            JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEADING, 6, 0));
+            actions.add(addExercise);
+            actions.add(cancelWorkout);
+            actions.add(finishWorkout);
+            cancelWorkout.setVisible(false);
+            finishWorkout.setVisible(false);
+            footer.add(actions, BorderLayout.CENTER);
             addExercise.addActionListener(event -> chooseExercise());
         }
         feedback.setForeground(new Color(176, 0, 32));
@@ -84,6 +95,22 @@ public class WorkoutView extends JPanel {
     public WorkoutView(WorkoutViewModel viewModel, EditWorkoutController controller,
                        Supplier<List<Exercise>> loadCatalog) {
         this(viewModel, controller, new ExercisePicker(loadCatalog));
+    }
+
+    /** Connects the two ways to leave an active workout. */
+    public void setWorkoutActions(FinishWorkoutController finish, CancelWorkoutController cancel) {
+        finishWorkout.addActionListener(event -> finish.execute(viewModel.getState().getSessionId()));
+        cancelWorkout.addActionListener(event -> {
+            String sessionId = viewModel.getState().getSessionId();
+            int choice = JOptionPane.showConfirmDialog(this,
+                    "Discard this workout? Your progress won’t be saved.", "Cancel Workout",
+                    JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (choice == JOptionPane.YES_OPTION) {
+                cancel.execute(sessionId);
+            }
+        });
+        finishWorkout.setVisible(true);
+        cancelWorkout.setVisible(true);
     }
 
     public String getViewName() {
@@ -102,6 +129,8 @@ public class WorkoutView extends JPanel {
         }
         title.setText(state.getTemplateName());
         addExercise.setEnabled(!sessionId.isEmpty());
+        finishWorkout.setEnabled(!sessionId.isEmpty());
+        cancelWorkout.setEnabled(!sessionId.isEmpty());
         groups.removeAll();
 
         for (int index = 0; index < state.getGroups().size(); index++) {

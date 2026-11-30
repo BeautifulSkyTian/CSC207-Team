@@ -34,6 +34,8 @@ class JsonLogEntryDataAccessObjectTest {
         List<LogEntry> all = reloaded.getAll();
         assertEquals(2, all.size());
         assertEquals(t1, all.get(0).getTime());
+        assertTrue(all.get(0).getEndTime().isEmpty());
+        assertTrue(all.get(0).getDuration().isEmpty());
         assertEquals(List.of(10, 9), all.get(0).getExercises().get(0).getReps());
 
         assertEquals(1, reloaded.getBetween(t1, t1.plusDays(1)).size());

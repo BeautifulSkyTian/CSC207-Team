@@ -1,5 +1,6 @@
 package use_case.view_history;
 
-/** Input boundary for the view history use case. */
+/** Opens the completed workout history. */
 public interface ViewHistoryInputBoundary {
+    void execute();
 }

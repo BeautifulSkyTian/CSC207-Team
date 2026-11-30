@@ -16,4 +16,9 @@ public class InMemoryActiveWorkoutStore implements ActiveWorkoutStore {
     public void set(OngoingWorkout workout) {
         this.workout = workout;
     }
+
+    @Override
+    public void clear() {
+        workout = null;
+    }
 }
