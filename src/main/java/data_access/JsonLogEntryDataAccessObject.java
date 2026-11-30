@@ -27,7 +27,7 @@ public class JsonLogEntryDataAccessObject implements LogEntryDataAccessInterface
     public static final String DEFAULT_PATH = "userdata/logs.json";
 
     private final Path filePath;
-    private final List<LogEntry> entries = new ArrayList<>();
+    private List<LogEntry> entries = new ArrayList<>();
 
     public JsonLogEntryDataAccessObject() {
         this(DEFAULT_PATH);
@@ -40,9 +40,11 @@ public class JsonLogEntryDataAccessObject implements LogEntryDataAccessInterface
 
     @Override
     public void save(LogEntry entry) {
-        entries.add(entry);
-        entries.sort(Comparator.comparing(LogEntry::getTime));
-        persist();
+        List<LogEntry> updated = new ArrayList<>(entries);
+        updated.add(entry);
+        updated.sort(Comparator.comparing(LogEntry::getTime));
+        persist(updated);
+        entries = updated;
     }
 
     @Override
@@ -78,11 +80,13 @@ public class JsonLogEntryDataAccessObject implements LogEntryDataAccessInterface
 
     @Override
     public boolean delete(LocalDateTime time) {
-        boolean removed = entries.removeIf(entry -> entry.getTime().equals(time));
-        if (removed) {
-            persist();
+        List<LogEntry> updated = new ArrayList<>(entries);
+        if (!updated.removeIf(entry -> entry.getTime().equals(time))) {
+            return false;
         }
-        return removed;
+        persist(updated);
+        entries = updated;
+        return true;
     }
 
     private void load() {
@@ -104,12 +108,12 @@ public class JsonLogEntryDataAccessObject implements LogEntryDataAccessInterface
         }
     }
 
-    private void persist() {
+    private void persist(List<LogEntry> updated) {
         JSONArray array = new JSONArray();
-        for (LogEntry entry : entries) {
+        for (LogEntry entry : updated) {
             array.put(logEntryToJson(entry));
         }
-        JsonFiles.write(filePath, array.toString(2));
+        JsonFiles.replace(filePath, array.toString(2));
     }
 
     static JSONObject logEntryToJson(LogEntry entry) {
@@ -128,6 +132,7 @@ public class JsonLogEntryDataAccessObject implements LogEntryDataAccessInterface
         JSONObject json = new JSONObject();
         json.put("templateName", entry.getTemplateName());
         json.put("time", entry.getTime().toString());
+        entry.getEndTime().ifPresent(end -> json.put("endTime", end.toString()));
         json.put("exercises", exercises);
         return json;
     }
@@ -151,6 +156,7 @@ public class JsonLogEntryDataAccessObject implements LogEntryDataAccessInterface
         return new LogEntry(
                 json.getString("templateName"),
                 LocalDateTime.parse(json.getString("time")),
+                json.isNull("endTime") ? null : LocalDateTime.parse(json.getString("endTime")),
                 exercises);
     }
 

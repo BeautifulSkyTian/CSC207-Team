@@ -1,12 +1,16 @@
 package interface_adapter.view_history;
 
-/** Controller for the view history use case. */
-public class ViewHistoryController {
+import use_case.view_history.ViewHistoryInputBoundary;
 
-    /**
-     * Opens the workout history.
-     */
+/** Requests the completed workout history. */
+public final class ViewHistoryController {
+    private final ViewHistoryInputBoundary interactor;
+
+    public ViewHistoryController(ViewHistoryInputBoundary interactor) {
+        this.interactor = interactor;
+    }
+
     public void execute() {
-        // TODO: build the input data and call the interactor once the use case is implemented.
+        interactor.execute();
     }
 }

@@ -1,5 +1,8 @@
 package use_case.view_history;
 
-/** Output boundary for the view history use case. */
+/** Receives the saved history entries or a loading error. */
 public interface ViewHistoryOutputBoundary {
+    void present(ViewHistoryOutputData data);
+
+    void presentError(String error);
 }

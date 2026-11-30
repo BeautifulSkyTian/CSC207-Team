@@ -12,7 +12,10 @@ import java.util.List;
  */
 public interface LogEntryDataAccessInterface {
 
-    /** Saves a finished workout. */
+    /**
+     * Saves a finished workout.
+     * @throws java.io.UncheckedIOException if the entry could not be saved
+     */
     void save(LogEntry entry);
 
     /** @return all log entries, oldest first. */

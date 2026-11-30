@@ -9,4 +9,7 @@ public interface ActiveWorkoutStore {
 
     /** Stores the workout as the active session. */
     void set(OngoingWorkout workout);
+
+    /** Discards the active session. */
+    void clear();
 }
