@@ -1,5 +1,6 @@
 package app;
 
+import data_access.InMemoryActiveWorkoutStore;
 import data_access.JsonTemplateDataAccessObject;
 import data_access.SearchExercise.ExternalExerciseApiGateway;
 import interface_adapter.ViewManagerModel;
@@ -7,6 +8,8 @@ import interface_adapter.create_template.TemplateEditorState;
 import interface_adapter.create_template.TemplateEditorViewModel;
 import interface_adapter.edit_template_draft.EditTemplateDraftController;
 import interface_adapter.edit_template_draft.EditTemplateDraftPresenter;
+import interface_adapter.edit_workout.EditWorkoutController;
+import interface_adapter.edit_workout.EditWorkoutPresenter;
 import interface_adapter.export_template.ExportTemplateController;
 import interface_adapter.export_template.ExportTemplatePresenter;
 import interface_adapter.home.HomeState;
@@ -21,9 +24,13 @@ import interface_adapter.search_exercise.SearchExerciseController;
 import interface_adapter.search_exercise.SearchExercisePresenter;
 import interface_adapter.search_exercise.SearchExerciseViewModel;
 import interface_adapter.start_workout.StartWorkoutController;
+import interface_adapter.start_workout.StartWorkoutPresenter;
 import interface_adapter.view_history.ViewHistoryController;
+import interface_adapter.workout.WorkoutViewModel;
+import use_case.ActiveWorkoutStore;
 import use_case.TemplateDataAccessInterface;
 import use_case.edit_template_draft.EditTemplateDraftInteractor;
+import use_case.edit_workout.EditWorkoutInteractor;
 import use_case.export_template.ExportTemplateInteractor;
 import use_case.import_template.ImportTemplateInteractor;
 import use_case.load_templates.LoadTemplatesInteractor;
@@ -31,10 +38,12 @@ import use_case.save_template.SaveTemplateInteractor;
 import use_case.search_exercise.SearchExerciseInputBoundary;
 import use_case.search_exercise.SearchExerciseInteractor;
 import use_case.search_exercise.SearchExerciseOutputBoundary;
+import use_case.start_workout.StartWorkoutInteractor;
 import view.CreateTemplateView;
 import view.HomeView;
 import view.SearchExerciseView;
 import view.ViewManager;
+import view.WorkoutView;
 
 import java.awt.CardLayout;
 import java.awt.Dimension;
@@ -67,6 +76,8 @@ public class AppBuilder {
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
     private final TemplateEditorViewModel templateEditorViewModel = new TemplateEditorViewModel();
     private final TemplateDataAccessInterface templates = new JsonTemplateDataAccessObject();
+
+    private final ActiveWorkoutStore activeWorkout = new InMemoryActiveWorkoutStore();
 
     private HomeViewModel homeViewModel;
     private HomeView homeView;
@@ -138,8 +149,18 @@ public class AppBuilder {
      * @return this builder
      */
     public AppBuilder addStartWorkoutUseCase() {
-        // TODO: create the presenter and interactor and pass the interactor to the controller.
-        homeView.setStartWorkoutController(new StartWorkoutController());
+        WorkoutViewModel workoutViewModel = new WorkoutViewModel();
+        EditWorkoutPresenter editPresenter = new EditWorkoutPresenter(workoutViewModel);
+        EditWorkoutController editController =
+                new EditWorkoutController(new EditWorkoutInteractor(activeWorkout, editPresenter));
+        WorkoutView workoutView = new WorkoutView(workoutViewModel, editController,
+                () -> new ExternalExerciseApiGateway().searchExercises(null, null, null, null));
+        cardPanel.add(workoutView, workoutView.getViewName());
+
+        StartWorkoutPresenter presenter =
+                new StartWorkoutPresenter(workoutViewModel, homeViewModel, viewManagerModel);
+        StartWorkoutInteractor interactor = new StartWorkoutInteractor(templates, activeWorkout, presenter);
+        homeView.setStartWorkoutController(new StartWorkoutController(interactor));
         return this;
     }
 

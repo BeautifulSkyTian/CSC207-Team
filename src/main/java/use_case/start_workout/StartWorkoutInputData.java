@@ -1,5 +1,14 @@
 package use_case.start_workout;
 
-/** Input data for the start workout use case. */
-public class StartWorkoutInputData {
+/** The selected saved template. */
+public final class StartWorkoutInputData {
+    private final String templateName;
+
+    public StartWorkoutInputData(String templateName) {
+        this.templateName = templateName;
+    }
+
+    public String getTemplateName() {
+        return templateName;
+    }
 }

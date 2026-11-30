@@ -1,14 +1,17 @@
 package interface_adapter.start_workout;
 
-/** Controller for the start workout use case. */
-public class StartWorkoutController {
+import use_case.start_workout.StartWorkoutInputBoundary;
+import use_case.start_workout.StartWorkoutInputData;
 
-    /**
-     * Starts a workout from the given template.
-     *
-     * @param templateName the name of the template to start
-     */
+/** Sends the selected template to the Start Workout use case. */
+public class StartWorkoutController {
+    private final StartWorkoutInputBoundary interactor;
+
+    public StartWorkoutController(StartWorkoutInputBoundary interactor) {
+        this.interactor = interactor;
+    }
+
     public void execute(String templateName) {
-        // TODO: build the input data and call the interactor once the use case is implemented.
+        interactor.execute(new StartWorkoutInputData(templateName));
     }
 }

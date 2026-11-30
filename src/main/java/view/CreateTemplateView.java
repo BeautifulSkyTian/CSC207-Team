@@ -207,7 +207,7 @@ public class CreateTemplateView extends JPanel {
         remove.addActionListener(event -> editController.removeSet(group.getRowId(), index));
 
         JPanel fields = new JPanel(new GridLayout(1, 2, 8, 0));
-        fields.add(labeledField(weighted ? "Weight" : "Time", first));
+        fields.add(labeledField(weighted ? "Weight (kg)" : "Time (s)", first));
         fields.add(labeledField(weighted ? "Reps" : "Distance", second));
         JPanel removeAction = new JPanel(new BorderLayout());
         removeAction.add(remove, BorderLayout.SOUTH);
