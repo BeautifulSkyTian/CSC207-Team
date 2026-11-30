@@ -401,8 +401,8 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
     if (instructions == null || instructions.isEmpty()) {
       sb.append("No instructions available.");
     } else {
-      for (int i = 0; i < instructions.size(); i++) {
-        sb.append(i + 1).append(". ").append(instructions.get(i)).append("\n");
+      for (String instruction : instructions) {
+        sb.append(instruction).append("\n");
       }
     }
     return sb.toString();
