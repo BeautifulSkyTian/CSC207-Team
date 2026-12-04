@@ -165,8 +165,7 @@ public class JsonTemplateDataAccessObject implements TemplateDataAccessInterface
 
     static Template templateFromJson(JSONObject json) {
         String name = json.getString("name");
-        // Old files used unique names as identity. A deterministic fallback keeps
-        // their IDs stable across reloads without rewriting a file just to read it.
+        // Older files have no template ID. The same name gives the same ID on every load.
         String id = json.has("templateId") ? json.getString("templateId")
                 : UUID.nameUUIDFromBytes(("legacy-template:" + name).getBytes(StandardCharsets.UTF_8)).toString();
         Template template = new Template(id, name);

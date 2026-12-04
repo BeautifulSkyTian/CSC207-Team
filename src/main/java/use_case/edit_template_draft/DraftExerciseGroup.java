@@ -10,8 +10,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Immutable editor snapshot of one exercise occurrence and its typed sets.
- * rowId identifies the occurrence only while editing; it is not a saved group ID.
+ * One exercise row and its sets in the template editor.
+ * Each row has its own ID so the same exercise can be added more than once.
  */
 public final class DraftExerciseGroup {
     private final UUID rowId;
@@ -30,10 +30,7 @@ public final class DraftExerciseGroup {
         this.sets = List.copyOf(sets);
     }
 
-    /**
-     * Snapshots a shared group for a new editing session. The mutable group is
-     * not retained; only its immutable Exercise reference and set values are used.
-     */
+    /** Copies the saved set values into text fields for the draft. */
     public static DraftExerciseGroup fromGroup(ExerciseSetGroup group) {
         Objects.requireNonNull(group, "group");
         List<DraftSet> draftSets = new ArrayList<>();

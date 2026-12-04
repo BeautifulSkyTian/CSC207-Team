@@ -11,10 +11,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Immutable editor snapshot. New drafts have no ID; snapshots of saved plans retain theirs.
- * Blank names, empty groups, and unfinished set input are allowed.
- * Editing will produce a new snapshot rather than modifying this one.
- * Finished plans use the shared entities.Template and entities.ExerciseSetGroup.
+ * The template as it appears in the editor. Each edit creates a new draft.
+ * A draft can have a blank name, no exercises, or unfinished sets.
+ * A new draft has no template ID. An edited template keeps its saved ID.
  */
 public final class WorkoutTemplateDraft {
     private final String templateId;
@@ -40,7 +39,7 @@ public final class WorkoutTemplateDraft {
         }
     }
 
-    /** Creates an independent draft from a shared template for a new editing session. */
+    /** Copies a saved template into an editable draft. */
     public static WorkoutTemplateDraft fromTemplate(Template template) {
         Objects.requireNonNull(template, "template");
         List<DraftExerciseGroup> draftGroups = new ArrayList<>();

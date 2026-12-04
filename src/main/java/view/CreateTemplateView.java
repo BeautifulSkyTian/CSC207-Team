@@ -117,10 +117,10 @@ public class CreateTemplateView extends JPanel {
     private void updateView(TemplateEditorState state) {
         status.setText(state.getError());
         WorkoutTemplateDraft draft = state.getDraft();
-        WorkoutTemplateDraft previous = displayedDraft;
+        WorkoutTemplateDraft previousDraft = displayedDraft;
         displayedDraft = draft;
         // Text fields already show what the user typed. Rebuilding them during typing would drop focus.
-        if (updatingText || previous == draft) {
+        if (updatingText || previousDraft == draft) {
             return;
         }
 
@@ -190,25 +190,30 @@ public class CreateTemplateView extends JPanel {
 
     private JPanel createSetRow(DraftExerciseGroup group, int index) {
         DraftSet set = group.getSets().get(index);
-        boolean weighted = group.getMeasurementType() == MeasurementType.WEIGHT_REPS;
-        JTextField first = new JTextField(weighted ? set.getWeightText() : set.getTimeText(), 5);
-        JTextField second = new JTextField(weighted ? set.getRepsText() : set.getDistanceText(), 5);
+        boolean usesWeightAndReps = group.getMeasurementType() == MeasurementType.WEIGHT_REPS;
+        JTextField firstField = new JTextField(usesWeightAndReps ? set.getWeightText() : set.getTimeText(), 5);
+        JTextField secondField = new JTextField(usesWeightAndReps ? set.getRepsText() : set.getDistanceText(), 5);
         TextChangeListener listener = () -> updateText(() -> {
-            DraftSet values = weighted
-                    ? new DraftSet(first.getText(), second.getText(), set.getTimeText(), set.getDistanceText())
-                    : new DraftSet(set.getWeightText(), set.getRepsText(), first.getText(), second.getText());
-            editController.updateSet(group.getRowId(), index, values);
+            String firstValue = firstField.getText();
+            String secondValue = secondField.getText();
+            DraftSet updatedSet;
+            if (usesWeightAndReps) {
+                updatedSet = new DraftSet(firstValue, secondValue, set.getTimeText(), set.getDistanceText());
+            } else {
+                updatedSet = new DraftSet(set.getWeightText(), set.getRepsText(), firstValue, secondValue);
+            }
+            editController.updateSet(group.getRowId(), index, updatedSet);
         });
-        first.getDocument().addDocumentListener(listener);
-        second.getDocument().addDocumentListener(listener);
+        firstField.getDocument().addDocumentListener(listener);
+        secondField.getDocument().addDocumentListener(listener);
 
         JButton remove = new JButton("Remove");
         remove.getAccessibleContext().setAccessibleName("Remove set " + (index + 1));
         remove.addActionListener(event -> editController.removeSet(group.getRowId(), index));
 
         JPanel fields = new JPanel(new GridLayout(1, 2, 8, 0));
-        fields.add(labeledField(weighted ? "Weight (kg)" : "Time (s)", first));
-        fields.add(labeledField(weighted ? "Reps" : "Distance", second));
+        fields.add(labeledField(usesWeightAndReps ? "Weight (kg)" : "Time (s)", firstField));
+        fields.add(labeledField(usesWeightAndReps ? "Reps" : "Distance", secondField));
         JPanel removeAction = new JPanel(new BorderLayout());
         removeAction.add(remove, BorderLayout.SOUTH);
         JPanel row = new JPanel(new BorderLayout(8, 0));

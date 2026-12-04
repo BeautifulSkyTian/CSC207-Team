@@ -14,17 +14,17 @@ public final class TemplateEditorViewModel extends ViewModel<TemplateEditorState
         super(VIEW_NAME, emptyState());
     }
 
-    /** Starts a fresh editing session. */
+    /** Starts a blank draft. */
     public void startNewDraft() {
         updateState(emptyState());
     }
 
-    /** Opens a draft initialized from a saved template. */
+    /** Opens a saved template for editing. */
     public void startEditing(Template template) {
         updateState(new TemplateEditorState(WorkoutTemplateDraft.fromTemplate(template), null, null));
     }
 
-    /** Publishes a replacement state to the template editor. */
+    /** Updates the state and tells the editor to refresh. */
     public void updateState(TemplateEditorState state) {
         setState(state);
         firePropertyChange();

@@ -3,8 +3,8 @@ package use_case.edit_template_draft;
 import java.util.Objects;
 
 /**
- * Immutable raw input for either measurement pair in the shared ExerciseSetGroup.
- * Blank and nonnumeric text is retained for validation by the save use case.
+ * The text entered for one set. The save use case checks the values
+ * so the user can leave fields blank or partially filled while typing.
  */
 public final class DraftSet {
     private final String weightText;

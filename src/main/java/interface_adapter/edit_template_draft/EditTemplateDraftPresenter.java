@@ -5,7 +5,7 @@ import interface_adapter.create_template.TemplateEditorViewModel;
 import use_case.edit_template_draft.EditTemplateDraftOutputBoundary;
 import use_case.edit_template_draft.WorkoutTemplateDraft;
 
-/** Publishes draft edits and editing errors to the template editor. */
+/** Sends the updated draft or an error to the template editor. */
 public final class EditTemplateDraftPresenter implements EditTemplateDraftOutputBoundary {
     private final TemplateEditorViewModel viewModel;
 

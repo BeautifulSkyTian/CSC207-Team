@@ -5,7 +5,7 @@ import entities.MeasurementType;
 
 import java.util.UUID;
 
-/** Editor actions on the current draft snapshot. Set indexes are zero-based. */
+/** Actions for editing a draft. Set indexes start at zero. */
 public interface EditTemplateDraftInputBoundary {
     void rename(WorkoutTemplateDraft draft, String name);
 
