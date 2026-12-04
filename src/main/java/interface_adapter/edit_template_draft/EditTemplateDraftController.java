@@ -40,14 +40,6 @@ public final class EditTemplateDraftController {
         interactor.addSet(currentDraft(), rowId);
     }
 
-    public void updateWeightRepSet(UUID rowId, int setIndex, String weight, String reps) {
-        updateSet(rowId, setIndex, new DraftSet(weight, reps));
-    }
-
-    public void updateTimeDistanceSet(UUID rowId, int setIndex, String time, String distance) {
-        updateSet(rowId, setIndex, new DraftSet("", "", time, distance));
-    }
-
     public void updateSet(UUID rowId, int setIndex, DraftSet values) {
         interactor.updateSet(currentDraft(), rowId, setIndex, values);
     }

@@ -10,6 +10,7 @@ import interface_adapter.save_template.SaveTemplateController;
 import interface_adapter.save_template.SaveTemplatePresenter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import use_case.edit_template_draft.DraftSet;
 import use_case.edit_template_draft.EditTemplateDraftInteractor;
 import use_case.edit_template_draft.WorkoutTemplateDraft;
 import use_case.save_template.SaveTemplateInteractor;
@@ -50,8 +51,8 @@ class TemplateEditorFlowTest {
         UUID timedRow = viewModel.getState().getDraft().getGroups().get(1).getRowId();
         edit.addSet(weightRow);
         edit.addSet(timedRow);
-        edit.updateWeightRepSet(weightRow, 0, "40.5", "unfinished");
-        edit.updateTimeDistanceSet(timedRow, 0, "60", "0.25");
+        edit.updateSet(weightRow, 0, new DraftSet("40.5", "unfinished"));
+        edit.updateSet(timedRow, 0, new DraftSet("", "", "60", "0.25"));
         WorkoutTemplateDraft invalidDraft = viewModel.getState().getDraft();
 
         save.execute();
@@ -61,7 +62,7 @@ class TemplateEditorFlowTest {
         assertSame(viewModel.getState(), publishedStates.get(publishedStates.size() - 1));
         assertTrue(templates.getAll().isEmpty());
 
-        edit.updateWeightRepSet(weightRow, 0, "40.5", "10");
+        edit.updateSet(weightRow, 0, new DraftSet("40.5", "10"));
         assertNull(viewModel.getState().getError());
         save.execute();
 

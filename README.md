@@ -85,9 +85,6 @@ An immutable record of the sets performed for one exercise: the exercise ID and 
 ### FilterCriteria
 The optional exercise search filters: name, body part, target muscle and equipment. Null or empty filters are not sent to ExerciseDB.
 
-### Editor
-Empty placeholder class; not used yet.
-
 ### Template editor draft data (use-case layer)
 Template creation uses the same `entities.Template`, `entities.ExerciseSetGroup` and `entities.Exercise` as import/export. The data-access interface still looks templates up by name, and their IDs are preserved.
 
@@ -100,8 +97,9 @@ The editor stores unfinished input in `WorkoutTemplateDraft`, `DraftExerciseGrou
 ### Template validation (Specification pattern)
 `use_case.template_validation` holds the template rules shared by the save and import use cases.
 
-- `TemplateSpecification.getError(name, exerciseCount)` returns an error message when a rule fails, or `null` when it passes. `and(...)` runs the second rule only if the first one passes.
-- `TemplateSpecifications.READY_TO_SAVE` requires a name and at least one exercise.
+- `TemplateSpecification.getError(name, exerciseCount)` returns an error message when a rule fails, or `null` when it passes.
+- `HasName` and `HasExercise` implement `TemplateSpecification`. `AndSpecification` also implements it and runs the second rule only when the first passes.
+- `TemplateSpecifications.READY_TO_SAVE` uses `AndSpecification` to check for a name first and then for at least one exercise.
 
 ### Persistence
 Templates are stored in `userdata/templates.json` and workout logs in `userdata/logs.json`. Files are replaced atomically on write. Template JSON stores `templateId`, `measurementType` and all four measurement lists. Older files without IDs or measurement types load as weight/rep templates, with fallback IDs derived from their unique names. The new fields are written the next time the template is saved, and loading alone never rewrites the file. Saving a renamed template uses its ID to remove the entry under its old name. Older log records without a measurement type load as `WEIGHT_REPS`.
@@ -231,14 +229,14 @@ FilterCriteria : String bodyPart
 FilterCriteria : String targetMuscle
 FilterCriteria : String equipment
 
-interface TemplateSpecification <<functional>>
+interface TemplateSpecification
 TemplateSpecification : +getError(String name, int exerciseCount) String
-TemplateSpecification : +and(TemplateSpecification other) TemplateSpecification
 
 class TemplateSpecifications <<final>>
-TemplateSpecifications : -HAS_NAME TemplateSpecification
-TemplateSpecifications : -HAS_EXERCISE TemplateSpecification
 TemplateSpecifications : +READY_TO_SAVE TemplateSpecification
+class "TemplateSpecifications.HasName" as HasName
+class "TemplateSpecifications.HasExercise" as HasExercise
+class "TemplateSpecifications.AndSpecification" as AndSpecification
 
 interface TemplateDataAccessInterface
 class JsonTemplateDataAccessObject
@@ -257,7 +255,11 @@ SessionExerciseGroup --> ExerciseSetGroup : copy of
 SessionExerciseGroup ..> LogExerciseSet : creates
 LogEntry --* LogExerciseSet
 LogExerciseSet --> MeasurementType
-TemplateSpecifications ..> TemplateSpecification : defines
+TemplateSpecifications ..> AndSpecification : creates
+HasName ..|> TemplateSpecification
+HasExercise ..|> TemplateSpecification
+AndSpecification ..|> TemplateSpecification
+AndSpecification --> "2" TemplateSpecification : combines
 JsonTemplateDataAccessObject ..|> TemplateDataAccessInterface
 TemplateDataAccessInterface ..> Template : saves and loads
 

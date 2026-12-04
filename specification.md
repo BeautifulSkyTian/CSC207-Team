@@ -72,8 +72,8 @@ src/main/java/
 │   ├── TemplateDataAccessInterface.java          save, get, existsByName, getAll, delete, readFromFile, writeToFile
 │   ├── LogEntryDataAccessInterface.java          save, getAll, getBetween, getByExerciseName, delete
 │   ├── template_validation/
-│   │   ├── TemplateSpecification.java            Specification pattern: one rule, combinable with and()
-│   │   └── TemplateSpecifications.java           READY_TO_SAVE = has a name and at least one exercise
+│   │   ├── TemplateSpecification.java            Specification pattern: defines the check each rule provides
+│   │   └── TemplateSpecifications.java           implements and combines the rules for READY_TO_SAVE
 │   ├── edit_template_draft/
 │   │   ├── EditTemplateDraftInputBoundary.java
 │   │   ├── EditTemplateDraftInteractor.java      returns a new draft snapshot after each edit
@@ -140,8 +140,7 @@ src/main/java/
     ├── SessionExerciseGroup.java                 one group in a session, with per-set completion flags
     ├── LogEntry.java
     ├── LogExerciseSet.java
-    ├── FilterCriteria.java
-    └── Editor.java                               (stub)
+    └── FilterCriteria.java
 
 src/test/java/
 ├── data_access/
@@ -189,11 +188,12 @@ snapshots should keep an existing ID by using the three-argument
 
 ## Validation
 
-`use_case.template_validation` applies the Specification pattern. A
-`TemplateSpecification` returns the first rule violation as an `Optional<String>`,
-and `and(...)` combines rules. `TemplateSpecifications.READY_TO_SAVE` requires a
-non-blank name and at least one exercise. The save and import interactors both
-check it before anything is written.
+`use_case.template_validation` applies the Specification pattern. Each
+`TemplateSpecification` returns an error message or `null` if the rule passes.
+`HasName` and `HasExercise` implement the individual checks. `AndSpecification`
+implements the same interface and checks both rules in order.
+`TemplateSpecifications.READY_TO_SAVE` combines the two rules so save and import
+can check them before writing the template.
 
 `SaveTemplateInteractor` then parses each set's values and rejects a name used by
 a different template. `ImportTemplateInteractor` rejects a file it cannot read or
