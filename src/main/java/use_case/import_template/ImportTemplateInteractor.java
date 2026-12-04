@@ -5,9 +5,8 @@ import use_case.TemplateDataAccessInterface;
 import use_case.template_validation.TemplateSpecifications;
 
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
 
 /** Interactor for the import template use case. */
 public class ImportTemplateInteractor implements ImportTemplateInputBoundary {
@@ -32,10 +31,10 @@ public class ImportTemplateInteractor implements ImportTemplateInputBoundary {
             return;
         }
 
-        Optional<String> violation = TemplateSpecifications.READY_TO_SAVE
-                .firstViolation(imported.getName(), imported.getGroupCount());
-        if (violation.isPresent()) {
-            presenter.presentFailure(violation.get());
+        String error = TemplateSpecifications.READY_TO_SAVE
+                .getError(imported.getName(), imported.getGroupCount());
+        if (error != null) {
+            presenter.presentFailure(error);
             return;
         }
         for (Template saved : templates.getAll()) {
@@ -55,9 +54,10 @@ public class ImportTemplateInteractor implements ImportTemplateInputBoundary {
             presenter.presentFailure("Could not save the imported template.");
             return;
         }
-        List<String> templateNames = templates.getAll().stream()
-                .map(Template::getName)
-                .collect(Collectors.toList());
+        List<String> templateNames = new ArrayList<>();
+        for (Template template : templates.getAll()) {
+            templateNames.add(template.getName());
+        }
         presenter.presentSuccess(new ImportTemplateOutputData(imported.getName(), templateNames));
     }
 }

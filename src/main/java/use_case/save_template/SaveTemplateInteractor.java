@@ -11,9 +11,8 @@ import use_case.template_validation.TemplateSpecifications;
 
 import java.io.UncheckedIOException;
 import java.util.Objects;
-import java.util.Optional;
 
-/** Validates a draft, builds a shared Template, and reports the outcome of saving it. */
+/** Checks the draft and saves it as a template. */
 public final class SaveTemplateInteractor implements SaveTemplateInputBoundary {
     private final TemplateDataAccessInterface templateDataAccess;
     private final SaveTemplateOutputBoundary presenter;
@@ -27,10 +26,10 @@ public final class SaveTemplateInteractor implements SaveTemplateInputBoundary {
     @Override
     public void execute(SaveTemplateInputData input) {
         WorkoutTemplateDraft draft = input.getDraft();
-        Optional<String> violation = TemplateSpecifications.READY_TO_SAVE
-                .firstViolation(draft.getTemplateName(), draft.getGroups().size());
-        if (violation.isPresent()) {
-            presenter.presentFailure(violation.get());
+        String error = TemplateSpecifications.READY_TO_SAVE
+                .getError(draft.getTemplateName(), draft.getGroups().size());
+        if (error != null) {
+            presenter.presentFailure(error);
             return;
         }
 
@@ -67,8 +66,9 @@ public final class SaveTemplateInteractor implements SaveTemplateInputBoundary {
             ExerciseSetGroup group = new ExerciseSetGroup(row.getExercise(), row.getMeasurementType());
             int setNumber = 1;
             for (DraftSet set : row.getSets()) {
-                addSet(group, set, "Exercise " + rowNumber + " (" + row.getExercise().getName() + "), set "
-                        + setNumber + ": ");
+                String setLabel = "Exercise " + rowNumber + " (" + row.getExercise().getName()
+                        + "), set " + setNumber + ": ";
+                addSet(group, set, setLabel);
                 setNumber++;
             }
             template.addGroup(group);
@@ -77,14 +77,14 @@ public final class SaveTemplateInteractor implements SaveTemplateInputBoundary {
         return template;
     }
 
-    private static void addSet(ExerciseSetGroup group, DraftSet set, String location) {
+    private static void addSet(ExerciseSetGroup group, DraftSet set, String setLabel) {
         if (group.getMeasurementType() == MeasurementType.WEIGHT_REPS) {
-            double weight = parseDecimal(set.getWeightText(), location + "weight");
-            int reps = parseInteger(set.getRepsText(), location + "reps");
+            double weight = parseDecimal(set.getWeightText(), setLabel + "weight");
+            int reps = parseInteger(set.getRepsText(), setLabel + "reps");
             group.addWeightRepSet(weight, reps);
         } else {
-            int time = parseInteger(set.getTimeText(), location + "time");
-            double distance = parseDecimal(set.getDistanceText(), location + "distance");
+            int time = parseInteger(set.getTimeText(), setLabel + "time");
+            double distance = parseDecimal(set.getDistanceText(), setLabel + "distance");
             group.addTimeDistanceSet(time, distance);
         }
     }

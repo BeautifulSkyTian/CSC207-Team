@@ -4,8 +4,8 @@ import entities.Template;
 import use_case.TemplateDataAccessInterface;
 
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /** Supplies the home screen with templates and handles actions on saved templates. */
 public class LoadTemplatesInteractor implements LoadTemplatesInputBoundary {
@@ -48,9 +48,10 @@ public class LoadTemplatesInteractor implements LoadTemplatesInputBoundary {
     }
 
     private LoadTemplatesOutputData loadTemplateNames() {
-        List<String> names = templates.getAll().stream()
-                .map(Template::getName)
-                .collect(Collectors.toList());
+        List<String> names = new ArrayList<>();
+        for (Template template : templates.getAll()) {
+            names.add(template.getName());
+        }
         return new LoadTemplatesOutputData(names);
     }
 }

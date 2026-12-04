@@ -91,17 +91,17 @@ Empty placeholder class; not used yet.
 ### Template editor draft data (use-case layer)
 Template creation uses the same `entities.Template`, `entities.ExerciseSetGroup` and `entities.Exercise` as import/export. The data-access interface still looks templates up by name, and their IDs are preserved.
 
-The editor keeps unfinished input in immutable `WorkoutTemplateDraft`, `DraftExerciseGroup` and `DraftSet` snapshots in `use_case.edit_template_draft`. Each draft group records its measurement type, and each draft set holds weight, reps, time and distance as text. Each exercise occurrence has a temporary row UUID, so the same exercise can appear twice and each copy is edited on its own. `EditTemplateDraftInteractor` creates a new snapshot after each edit and keeps the template ID when editing an existing plan.
+The editor stores unfinished input in `WorkoutTemplateDraft`, `DraftExerciseGroup` and `DraftSet`. Each row keeps its measurement type and the text the user enters for its sets. Every row has its own ID, so adding the same exercise twice still lets the user edit each row separately. Each edit creates a new draft and keeps the saved template's ID.
 
-`EditTemplateDraftController` passes each editor action to `EditTemplateDraftInteractor`. Its presenter publishes the new draft through `TemplateEditorViewModel`, and the editor view updates when it receives it.
+`EditTemplateDraftController` passes each editor action to `EditTemplateDraftInteractor`. The presenter updates `TemplateEditorViewModel`, and the view refreshes.
 
 `SaveTemplateInteractor` first checks the draft against `TemplateSpecifications.READY_TO_SAVE`. It then parses the values for each set's measurement type and converts the draft into a `Template`. Before writing through `TemplateDataAccessInterface`, it refuses a name already used by a different template. Success is reported only after the JSON file has been written.
 
 ### Template validation (Specification pattern)
 `use_case.template_validation` holds the template rules shared by the save and import use cases.
 
-- `TemplateSpecification` is a functional interface. `firstViolation(name, exerciseCount)` returns the failure message, or an empty `Optional` if the rule passes. `and(...)` combines two rules and reports the first one that fails.
-- `TemplateSpecifications.READY_TO_SAVE` combines two rules: the template must have a non-blank name and at least one exercise.
+- `TemplateSpecification.getError(name, exerciseCount)` returns an error message when a rule fails, or `null` when it passes. `and(...)` runs the second rule only if the first one passes.
+- `TemplateSpecifications.READY_TO_SAVE` requires a name and at least one exercise.
 
 ### Persistence
 Templates are stored in `userdata/templates.json` and workout logs in `userdata/logs.json`. Files are replaced atomically on write. Template JSON stores `templateId`, `measurementType` and all four measurement lists. Older files without IDs or measurement types load as weight/rep templates, with fallback IDs derived from their unique names. The new fields are written the next time the template is saved, and loading alone never rewrites the file. Saving a renamed template uses its ID to remove the entry under its old name. Older log records without a measurement type load as `WEIGHT_REPS`.
@@ -232,7 +232,7 @@ FilterCriteria : String targetMuscle
 FilterCriteria : String equipment
 
 interface TemplateSpecification <<functional>>
-TemplateSpecification : +firstViolation(String name, int exerciseCount) Optional<String>
+TemplateSpecification : +getError(String name, int exerciseCount) String
 TemplateSpecification : +and(TemplateSpecification other) TemplateSpecification
 
 class TemplateSpecifications <<final>>
@@ -298,7 +298,7 @@ classDiagram
         -String timeText
         -String distanceText
     }
-    TemplateEditorViewModel --> TemplateEditorState : publishes
+    TemplateEditorViewModel --> TemplateEditorState : holds
     TemplateEditorState --> WorkoutTemplateDraft : holds
     WorkoutTemplateDraft --> "0..*" DraftExerciseGroup : contains
     DraftExerciseGroup --> "0..*" DraftSet : contains
@@ -325,8 +325,8 @@ sequenceDiagram
     C->>V: Read the current editor draft
     V-->>C: WorkoutTemplateDraft
     C->>I: execute(SaveTemplateInputData)
-    I->>S: READY_TO_SAVE.firstViolation(name, exerciseCount)
-    S-->>I: Optional violation
+    I->>S: READY_TO_SAVE.getError(name, exerciseCount)
+    S-->>I: Error message or null
     alt Name or exercises missing
         I->>P: presentFailure(message)
         P->>V: Publish the current draft and error

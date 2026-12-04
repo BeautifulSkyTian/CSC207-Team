@@ -7,9 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.function.Consumer;
 
-/** Applies editor actions by building a new snapshot of the draft. */
+/** Creates an updated draft after each edit. */
 public final class EditTemplateDraftInteractor implements EditTemplateDraftInputBoundary {
     private final EditTemplateDraftOutputBoundary presenter;
 
@@ -26,84 +25,99 @@ public final class EditTemplateDraftInteractor implements EditTemplateDraftInput
     public void addExercise(WorkoutTemplateDraft draft, Exercise exercise, MeasurementType measurementType) {
         List<DraftExerciseGroup> groups = new ArrayList<>(draft.getGroups());
         groups.add(new DraftExerciseGroup(UUID.randomUUID(), exercise, measurementType, List.of()));
-        presentGroups(draft, groups);
+        presentUpdatedDraft(draft, groups);
     }
 
     @Override
     public void changeMeasurementType(WorkoutTemplateDraft draft, UUID rowId, MeasurementType measurementType) {
-        int rowIndex = findRowIndex(draft, rowId);
+        int rowIndex = findExerciseIndex(draft, rowId);
         if (rowIndex < 0) {
-            presenter.presentFailure("This exercise is no longer in the draft.");
             return;
         }
 
         List<DraftExerciseGroup> groups = new ArrayList<>(draft.getGroups());
         DraftExerciseGroup row = groups.get(rowIndex);
         groups.set(rowIndex, new DraftExerciseGroup(rowId, row.getExercise(), measurementType, row.getSets()));
-        presentGroups(draft, groups);
+        presentUpdatedDraft(draft, groups);
     }
 
     @Override
     public void removeExercise(WorkoutTemplateDraft draft, UUID rowId) {
-        int rowIndex = findRowIndex(draft, rowId);
+        int rowIndex = findExerciseIndex(draft, rowId);
         if (rowIndex < 0) {
-            presenter.presentFailure("This exercise is no longer in the draft.");
             return;
         }
 
         List<DraftExerciseGroup> groups = new ArrayList<>(draft.getGroups());
         groups.remove(rowIndex);
-        presentGroups(draft, groups);
+        presentUpdatedDraft(draft, groups);
     }
 
     @Override
     public void addSet(WorkoutTemplateDraft draft, UUID rowId) {
-        editSets(draft, rowId, sets -> sets.add(new DraftSet("", "")));
+        int rowIndex = findExerciseIndex(draft, rowId);
+        if (rowIndex < 0) {
+            return;
+        }
+
+        List<DraftSet> sets = new ArrayList<>(draft.getGroups().get(rowIndex).getSets());
+        sets.add(new DraftSet("", ""));
+        presentUpdatedSets(draft, rowIndex, sets);
     }
 
     @Override
     public void updateSet(WorkoutTemplateDraft draft, UUID rowId, int setIndex, DraftSet values) {
         Objects.requireNonNull(values);
-        editSets(draft, rowId, sets -> sets.set(setIndex, values));
+        int rowIndex = findExerciseIndex(draft, rowId);
+        if (rowIndex < 0 || !checkSetIndex(draft, rowIndex, setIndex)) {
+            return;
+        }
+
+        List<DraftSet> sets = new ArrayList<>(draft.getGroups().get(rowIndex).getSets());
+        sets.set(setIndex, values);
+        presentUpdatedSets(draft, rowIndex, sets);
     }
 
     @Override
     public void removeSet(WorkoutTemplateDraft draft, UUID rowId, int setIndex) {
-        editSets(draft, rowId, sets -> sets.remove(setIndex));
-    }
-
-    private void editSets(WorkoutTemplateDraft draft, UUID rowId, Consumer<List<DraftSet>> edit) {
-        int rowIndex = findRowIndex(draft, rowId);
-        if (rowIndex < 0) {
-            presenter.presentFailure("This exercise is no longer in the draft.");
+        int rowIndex = findExerciseIndex(draft, rowId);
+        if (rowIndex < 0 || !checkSetIndex(draft, rowIndex, setIndex)) {
             return;
         }
 
+        List<DraftSet> sets = new ArrayList<>(draft.getGroups().get(rowIndex).getSets());
+        sets.remove(setIndex);
+        presentUpdatedSets(draft, rowIndex, sets);
+    }
+
+    private boolean checkSetIndex(WorkoutTemplateDraft draft, int rowIndex, int setIndex) {
+        int setCount = draft.getGroups().get(rowIndex).getSetCount();
+        if (setIndex < 0 || setIndex >= setCount) {
+            presenter.presentFailure("This set is no longer in the draft.");
+            return false;
+        }
+        return true;
+    }
+
+    private void presentUpdatedSets(WorkoutTemplateDraft draft, int rowIndex, List<DraftSet> sets) {
         List<DraftExerciseGroup> groups = new ArrayList<>(draft.getGroups());
         DraftExerciseGroup row = groups.get(rowIndex);
-        List<DraftSet> sets = new ArrayList<>(row.getSets());
-        try {
-            edit.accept(sets);
-        } catch (IndexOutOfBoundsException e) {
-            presenter.presentFailure("This set is no longer in the draft.");
-            return;
-        }
-
-        groups.set(rowIndex, new DraftExerciseGroup(rowId, row.getExercise(), row.getMeasurementType(), sets));
-        presentGroups(draft, groups);
+        groups.set(rowIndex, new DraftExerciseGroup(row.getRowId(), row.getExercise(), row.getMeasurementType(), sets));
+        presentUpdatedDraft(draft, groups);
     }
 
-    private static int findRowIndex(WorkoutTemplateDraft draft, UUID rowId) {
+    private int findExerciseIndex(WorkoutTemplateDraft draft, UUID rowId) {
         List<DraftExerciseGroup> groups = draft.getGroups();
         for (int index = 0; index < groups.size(); index++) {
             if (groups.get(index).getRowId().equals(rowId)) {
                 return index;
             }
         }
+        presenter.presentFailure("This exercise is no longer in the draft.");
         return -1;
     }
 
-    private void presentGroups(WorkoutTemplateDraft draft, List<DraftExerciseGroup> groups) {
+    private void presentUpdatedDraft(WorkoutTemplateDraft draft, List<DraftExerciseGroup> groups) {
         presenter.presentDraft(new WorkoutTemplateDraft(draft.getTemplateId(), draft.getTemplateName(), groups));
     }
 }
