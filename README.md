@@ -1,5 +1,8 @@
 # frutiger aero yams OW Workouts
 
+## Presentation Slides
+https://docs.google.com/presentation/d/1PfHpY-GdFN4som-JaBkBKmR8bXiEmZqRPvCixIYHyf0/edit?usp=sharing
+
 ## Team Information
 ### Team Members
 - Terry Zhu
