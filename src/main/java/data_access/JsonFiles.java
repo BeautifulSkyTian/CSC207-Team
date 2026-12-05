@@ -12,19 +12,6 @@ final class JsonFiles {
     private JsonFiles() {
     }
 
-    /** Writes the text to the file, creating parent directories (e.g. userdata/) if needed. */
-    static void write(Path filePath, String content) {
-        try {
-            Path parent = filePath.toAbsolutePath().getParent();
-            if (parent != null) {
-                Files.createDirectories(parent);
-            }
-            Files.writeString(filePath, content, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not write " + filePath, e);
-        }
-    }
-
     /** Writes a complete replacement beside the target before publishing it. */
     static void replace(Path filePath, String content) {
         Path target = filePath.toAbsolutePath();

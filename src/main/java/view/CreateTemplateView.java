@@ -82,8 +82,8 @@ public class CreateTemplateView extends JPanel {
         JPanel nameRow = new JPanel(new BorderLayout(8, 0));
         nameRow.add(nameLabel, BorderLayout.WEST);
         nameRow.add(templateName, BorderLayout.CENTER);
-        templateName.getDocument().addDocumentListener((TextChangeListener)
-                () -> updateText(() -> editController.rename(templateName.getText())));
+        templateName.getDocument().addDocumentListener(
+                new TextChangeListener(() -> updateText(() -> editController.rename(templateName.getText()))));
 
         JPanel header = new JPanel(new BorderLayout(0, 8));
         header.add(title, BorderLayout.NORTH);
@@ -193,7 +193,7 @@ public class CreateTemplateView extends JPanel {
         boolean usesWeightAndReps = group.getMeasurementType() == MeasurementType.WEIGHT_REPS;
         JTextField firstField = new JTextField(usesWeightAndReps ? set.getWeightText() : set.getTimeText(), 5);
         JTextField secondField = new JTextField(usesWeightAndReps ? set.getRepsText() : set.getDistanceText(), 5);
-        TextChangeListener listener = () -> updateText(() -> {
+        TextChangeListener listener = new TextChangeListener(() -> updateText(() -> {
             String firstValue = firstField.getText();
             String secondValue = secondField.getText();
             DraftSet updatedSet;
@@ -203,7 +203,7 @@ public class CreateTemplateView extends JPanel {
                 updatedSet = new DraftSet(set.getWeightText(), set.getRepsText(), firstValue, secondValue);
             }
             editController.updateSet(group.getRowId(), index, updatedSet);
-        });
+        }));
         firstField.getDocument().addDocumentListener(listener);
         secondField.getDocument().addDocumentListener(listener);
 

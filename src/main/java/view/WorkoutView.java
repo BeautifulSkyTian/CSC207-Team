@@ -225,13 +225,13 @@ public class WorkoutView extends JPanel {
                 controller.removeSet(sessionId, groupIndex, setIndex);
             });
             actions.add(remove, BorderLayout.CENTER);
-            TextChangeListener edit = () -> updateText(() -> {
+            TextChangeListener edit = new TextChangeListener(() -> updateText(() -> {
                 String firstText = first.getText();
                 String secondText = second.getText();
                 drafts.put(key, List.of(firstText, secondText));
                 controller.editSet(sessionId, groupIndex, setIndex, firstText, secondText);
                 syncCheckbox(checkbox, currentSet(groupIndex, setIndex));
-            });
+            }));
             first.getDocument().addDocumentListener(edit);
             second.getDocument().addDocumentListener(edit);
             checkbox.addActionListener(event -> {

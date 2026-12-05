@@ -4,21 +4,25 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 /** Runs the same action for every change to a text field. */
-interface TextChangeListener extends DocumentListener {
-    void textChanged();
+final class TextChangeListener implements DocumentListener {
+    private final Runnable action;
 
-    @Override
-    default void insertUpdate(DocumentEvent event) {
-        textChanged();
+    TextChangeListener(Runnable action) {
+        this.action = action;
     }
 
     @Override
-    default void removeUpdate(DocumentEvent event) {
-        textChanged();
+    public void insertUpdate(DocumentEvent event) {
+        action.run();
     }
 
     @Override
-    default void changedUpdate(DocumentEvent event) {
-        textChanged();
+    public void removeUpdate(DocumentEvent event) {
+        action.run();
+    }
+
+    @Override
+    public void changedUpdate(DocumentEvent event) {
+        action.run();
     }
 }

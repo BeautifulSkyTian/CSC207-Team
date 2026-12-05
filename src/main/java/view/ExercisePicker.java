@@ -58,7 +58,7 @@ final class ExercisePicker {
         scroll.setPreferredSize(new Dimension(370, 170));
         form.add(scroll, BorderLayout.CENTER);
         form.add(status, BorderLayout.SOUTH);
-        name.getDocument().addDocumentListener((TextChangeListener) this::filterCatalog);
+        name.getDocument().addDocumentListener(new TextChangeListener(this::filterCatalog));
     }
 
     Exercise choose(Component parent) {
