@@ -57,15 +57,15 @@ public class WorkoutView extends JPanel {
 
     /** Creates a view that displays the checklist without editing controls. */
     public WorkoutView(WorkoutViewModel viewModel) {
-        this(viewModel, null, (ExercisePicker) null);
+        this(viewModel, null, null);
     }
 
-    private WorkoutView(WorkoutViewModel viewModel, EditWorkoutController controller,
-                ExercisePicker exercisePicker) {
+    public WorkoutView(WorkoutViewModel viewModel, EditWorkoutController controller,
+                       Supplier<SearchExerciseView> createSearchView) {
         super(new BorderLayout(0, 8));
         this.viewModel = viewModel;
         this.controller = controller;
-        this.exercisePicker = exercisePicker;
+        this.exercisePicker = createSearchView == null ? null : new ExercisePicker(createSearchView);
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         groups.setLayout(new BoxLayout(groups, BoxLayout.Y_AXIS));
         title.setFont(title.getFont().deriveFont(Font.BOLD, 18f));
@@ -90,11 +90,6 @@ public class WorkoutView extends JPanel {
         add(footer, BorderLayout.SOUTH);
         viewModel.addPropertyChangeListener(event -> render(viewModel.getState()));
         render(viewModel.getState());
-    }
-
-    public WorkoutView(WorkoutViewModel viewModel, EditWorkoutController controller,
-                       Supplier<List<Exercise>> loadCatalog) {
-        this(viewModel, controller, new ExercisePicker(loadCatalog));
     }
 
     /** Connects the two ways to leave an active workout. */
@@ -290,7 +285,7 @@ public class WorkoutView extends JPanel {
 
     private void chooseExercise() {
         String sessionId = viewModel.getState().getSessionId();
-        Exercise exercise = exercisePicker.choose(this);
+        Exercise exercise = exercisePicker.choose(this, "Workout");
         if (exercise != null) {
             controller.addExercise(sessionId, exercise, MeasurementType.WEIGHT_REPS);
         }

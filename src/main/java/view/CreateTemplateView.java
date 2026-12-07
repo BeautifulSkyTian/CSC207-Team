@@ -38,7 +38,7 @@ public class CreateTemplateView extends JPanel {
 
     private final TemplateEditorViewModel viewModel;
     private final EditTemplateDraftController editController;
-    private final TemplateExercisePicker exercisePicker;
+    private final ExercisePicker exercisePicker;
 
     private final JLabel title = new JLabel();
     private final JTextField templateName = new JTextField();
@@ -54,7 +54,7 @@ public class CreateTemplateView extends JPanel {
                               Runnable cancel) {
         this.viewModel = viewModel;
         this.editController = editController;
-        this.exercisePicker = new TemplateExercisePicker(createSearchView);
+        this.exercisePicker = new ExercisePicker(createSearchView);
 
         setLayout(new BorderLayout(0, 8));
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
@@ -234,7 +234,7 @@ public class CreateTemplateView extends JPanel {
     }
 
     private void addExercise() {
-        Exercise exercise = exercisePicker.choose(this);
+        Exercise exercise = exercisePicker.choose(this, "Template");
         if (exercise == null) {
             return;
         }
