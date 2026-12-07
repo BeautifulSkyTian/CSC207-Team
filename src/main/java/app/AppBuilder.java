@@ -173,7 +173,7 @@ public class AppBuilder {
         EditWorkoutController editController =
                 new EditWorkoutController(new EditWorkoutInteractor(activeWorkout, editPresenter));
         WorkoutView workoutView = new WorkoutView(workoutViewModel, editController,
-                () -> new ExternalExerciseApiGateway().searchExercises(null, null, null, null));
+                this::createExerciseSearchView);
         EndWorkoutPresenter endPresenter = new EndWorkoutPresenter(workoutViewModel, homeViewModel, viewManagerModel);
         workoutView.setWorkoutActions(
                 new FinishWorkoutController(new FinishWorkoutInteractor(

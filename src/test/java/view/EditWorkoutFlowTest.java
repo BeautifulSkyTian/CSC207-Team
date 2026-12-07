@@ -38,7 +38,7 @@ class EditWorkoutFlowTest {
             OngoingWorkout workout = new OngoingWorkout("session", template);
             WorkoutViewModel model = new WorkoutViewModel();
             model.setState(WorkoutState.from(WorkoutSnapshot.from(workout)));
-            WorkoutView view = new WorkoutView(model, controller(workout, model), List::of);
+            WorkoutView view = new WorkoutView(model, controller(workout, model), () -> fail("Search was not requested"));
 
             find(view, JCheckBox.class).get(0).doClick(0);
             assertTrue(workout.isCompleted(0, 0));
@@ -125,7 +125,7 @@ class EditWorkoutFlowTest {
             WorkoutViewModel model = new WorkoutViewModel();
             EditWorkoutController controller = controller(workout, model);
             controller.addExercise("session", exercise("run"), MeasurementType.WEIGHT_REPS);
-            WorkoutView view = new WorkoutView(model, controller, List::of);
+            WorkoutView view = new WorkoutView(model, controller, () -> fail("Search was not requested"));
 
             assertEquals(4, find(view, JTextField.class).size());
             assertEquals("Original", workout.getTemplateName());

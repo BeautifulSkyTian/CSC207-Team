@@ -87,10 +87,13 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
     this.viewModel = Objects.requireNonNull(viewModel, "ViewModel must not be null");
     this.viewModel.addPropertyChangeListener(this);
 
-    this.nameSearchField = new JTextField(16);
+    this.nameSearchField = new JTextField(12);
     this.bodyPartComboBox = new JComboBox<>(buildOptionsArray(bodyPartOptions));
+    this.bodyPartComboBox.setPrototypeDisplayValue("Exercise filter");
     this.targetMuscleComboBox = new JComboBox<>(buildOptionsArray(targetMuscleOptions));
+    this.targetMuscleComboBox.setPrototypeDisplayValue("Exercise filter");
     this.equipmentComboBox = new JComboBox<>(buildOptionsArray(equipmentOptions));
+    this.equipmentComboBox.setPrototypeDisplayValue("Exercise filter");
     this.backButton = new JButton("Home");
     this.searchButton = new JButton("Search");
     this.customExerciseButton = new JButton("Add Custom Exercise");
@@ -154,40 +157,23 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
     gbc.insets = new Insets(4, 6, 4, 6);
     gbc.fill = GridBagConstraints.HORIZONTAL;
 
-    gbc.gridx = 0;
-    gbc.gridy = 0;
-    filterPanel.add(new JLabel("Name:"), gbc);
-
-    gbc.gridx = 1;
-    filterPanel.add(nameSearchField, gbc);
-
-    gbc.gridx = 2;
-    filterPanel.add(new JLabel("Body Part:"), gbc);
-
-    gbc.gridx = 3;
-    filterPanel.add(bodyPartComboBox, gbc);
-
-    gbc.gridx = 0;
-    gbc.gridy = 1;
-    filterPanel.add(new JLabel("Target Muscle:"), gbc);
-
-    gbc.gridx = 1;
-    filterPanel.add(targetMuscleComboBox, gbc);
-
-    gbc.gridx = 2;
-    filterPanel.add(new JLabel("Equipment:"), gbc);
-
-    gbc.gridx = 3;
-    filterPanel.add(equipmentComboBox, gbc);
+    addFilterRow(filterPanel, gbc, 0, "Name:", nameSearchField);
+    addFilterRow(filterPanel, gbc, 1, "Body Part:", bodyPartComboBox);
+    addFilterRow(filterPanel, gbc, 2, "Target Muscle:", targetMuscleComboBox);
+    addFilterRow(filterPanel, gbc, 3, "Equipment:", equipmentComboBox);
 
     JPanel actionRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-    actionRow.add(customExerciseButton);
     actionRow.add(backButton);
     actionRow.add(searchButton);
     gbc.gridx = 0;
-    gbc.gridy = 2;
-    gbc.gridwidth = 4;
+    gbc.gridy = 4;
+    gbc.gridwidth = 2;
     filterPanel.add(actionRow, gbc);
+
+    gbc.gridy = 5;
+    gbc.fill = GridBagConstraints.NONE;
+    gbc.anchor = GridBagConstraints.LINE_END;
+    filterPanel.add(customExerciseButton, gbc);
 
     add(filterPanel, BorderLayout.NORTH);
 
@@ -203,6 +189,19 @@ public class SearchExerciseView extends JPanel implements PropertyChangeListener
     // Bottom panel: Status / error feedback
     statusLabel.setBorder(BorderFactory.createEmptyBorder(4, 2, 0, 2));
     add(statusLabel, BorderLayout.SOUTH);
+  }
+
+  private static void addFilterRow(JPanel panel, GridBagConstraints constraints, int row,
+                                   String text, javax.swing.JComponent field) {
+    JLabel label = new JLabel(text);
+    label.setLabelFor(field);
+    constraints.gridy = row;
+    constraints.gridx = 0;
+    constraints.weightx = 0;
+    panel.add(label, constraints);
+    constraints.gridx = 1;
+    constraints.weightx = 1;
+    panel.add(field, constraints);
   }
 
   /**
